@@ -143,23 +143,22 @@
 
         <!-- ======================= 2. TAB ĐIỂM DANH & LỖI ======================= -->
         <section id="view-checkin" class="hidden space-y-4">
-            <!-- Hộp thông báo yêu cầu cần phê duyệt (hiện trên đầu khi đăng nhập) -->
-            <div id="approval-alert-banner" class="hidden"></div>
-
-            <!-- Bộ lọc & Thống kê Điểm danh -->
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <div id="duty-permission-banner" class="text-xs font-bold"></div>
-                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Tổng: <b id="stat-total">0</b></span>
-                        <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">Có lỗi: <b id="stat-fault">0</b></span>
-                        <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700">Học thêm tối: <b id="stat-extra">0</b></span>
+                    <div id="checkin-admin-actions" class="hidden flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openAddStudentModal()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                            ➕ Thêm học sinh
+                        </button>
+                        <button type="button" onclick="openExcelImportModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                            📤 Nhập Excel (6 cột)
+                        </button>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Ngày điểm danh</label>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Ngày trực</label>
                         <input id="checkin-date" type="date" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
                     </div>
                     <div>
@@ -171,33 +170,28 @@
                         <select id="checkin-class-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"></select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Lọc trạng thái</label>
                         <select id="checkin-extra-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
                             <option value="ALL">Tất cả học sinh</option>
                             <option value="EXTRA">Có lịch học thêm tối</option>
-                            <option value="IN_DORM">Ở KTX buổi tối</option>
-                            <option value="FAULT">Đã ghi nhận lỗi</option>
+                            <option value="IN_DORM">Ở KTX (không học thêm)</option>
+                            <option value="FAULT">Có lỗi hôm nay</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Tìm nhanh</label>
-                        <input id="checkin-search" type="text" oninput="renderCheckinList()" placeholder="Tên, lớp, phòng, SĐT..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-blue-500 outline-none">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Tìm kiếm</label>
+                        <input id="checkin-search" type="text" oninput="renderCheckinList()" placeholder="Tên, lớp, phòng, SĐT..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
                     </div>
                 </div>
 
-                <!-- Lối tắt bổ sung nhanh (Chỉ Admin) -->
-                <div id="checkin-admin-actions" class="hidden flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                    <button type="button" onclick="openAddStudentModal()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                        ➕ Bổ sung Học sinh mới
-                    </button>
-                    <button type="button" onclick="openExcelImportModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                        📤 Nhập / Cập nhật Excel (6 cột)
-                    </button>
+                <div class="flex flex-wrap gap-3 text-xs font-bold pt-1">
+                    <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-lg">Tổng hiển thị: <b id="stat-total">0</b></span>
+                    <span class="px-3 py-1 bg-rose-50 text-rose-700 rounded-lg">Có lỗi: <b id="stat-fault">0</b></span>
+                    <span class="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg">Học thêm tối: <b id="stat-extra">0</b></span>
                 </div>
             </div>
 
-            <!-- Danh sách thẻ học sinh điểm danh (có đủ 3 nút ghi nhận lỗi) -->
-            <div id="checkin-cards-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+            <div id="checkin-cards-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
         </section>
 
         <!-- ======================= 3. TAB TỔNG HỢP BÁO CÁO ======================= -->
@@ -1363,81 +1357,11 @@
             if (totalEl) totalEl.textContent = filtered.length;
             if (faultEl) faultEl.textContent = faultCount;
             if (extraEl) extraEl.textContent = extraCount;
-
-            renderApprovalBanner();
-        }
-
-        function renderApprovalBanner() {
-            const box = document.getElementById('approval-alert-banner');
-            if (!box || !state.currentUser) return;
-            const role = state.currentUser.role;
-            let items = [];
-            let title = '';
-            let colorClass = '';
-
-            if (role === 'staff') {
-                items = state.faultLogs.filter(l => l.status === 'pending_staff_confirm' || l.deleteRequest === 'admin_wants_delete');
-                title = '🔔 Yêu cầu từ Admin / Moderator cần Staff phê duyệt';
-                colorClass = 'bg-amber-50 border-amber-300 text-amber-900';
-            } else if (role === 'admin') {
-                items = state.faultLogs.filter(l => l.deleteRequest === 'staff_wants_delete');
-                title = '🔔 Yêu cầu từ Staff cần Admin xác nhận';
-                colorClass = 'bg-rose-50 border-rose-300 text-rose-900';
-            }
-
-            if (!items.length) {
-                box.classList.add('hidden');
-                box.innerHTML = '';
-                return;
-            }
-
-            box.className = `rounded-2xl p-4 border shadow-sm space-y-2 ${colorClass}`;
-            box.classList.remove('hidden');
-            box.innerHTML = `
-                <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-xs sm:text-sm font-extrabold">${title} (${items.length})</h3>
-                </div>
-                <div class="space-y-1.5 max-h-56 overflow-y-auto">
-                    ${items.map(l => {
-                        const st = state.students.find(s => s.id === l.studentId) || { name: 'Đã xóa', className: '-', room: '-' };
-                        const actionBtn = l.status === 'pending_staff_confirm'
-                            ? `<button type="button" onclick="confirmLogByStaff('${l.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold">✅ Xác nhận lỗi</button>`
-                            : `<button type="button" onclick="approveDeleteLog('${l.id}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold">✅ Đồng ý xóa</button>`;
-                        const reqLabel = l.status === 'pending_staff_confirm'
-                            ? `Ghi nhận bởi <b>${l.createdBy}</b>`
-                            : (l.deleteRequest === 'admin_wants_delete' ? 'Admin xin xóa lỗi' : `Staff <b>${l.createdBy}</b> xin xóa lỗi`);
-                        return `
-                            <div class="bg-white/90 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border border-black/5">
-                                <div>
-                                    <b>${st.name}</b> (${st.className} - P.${st.room}) • <span class="font-mono">${l.date}</span>:
-                                    <span class="text-rose-700 font-semibold">${l.note}</span>
-                                    <span class="text-slate-500">(${reqLabel})</span>
-                                </div>
-                                <div class="shrink-0">${actionBtn}</div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            `;
         }
 
         function quickRecordFault(studentId, note) {
             const date = document.getElementById('checkin-date').value || getTodayISO();
             if (!canCurrentUserModifyDate(date)) return showToast('Bạn chỉ được ghi nhận lỗi trong đúng thứ trực của mình!', 'error');
-
-            // Nếu nhấn lại lỗi đã ghi trong ngày -> ai bấm nhầm người đó tự hủy ngay (hết đỏ)
-            const existingIdx = state.faultLogs.findIndex(l =>
-                l.studentId === studentId &&
-                l.date === date &&
-                l.note === note &&
-                l.createdByUsername === state.currentUser.username
-            );
-            if (existingIdx !== -1) {
-                state.faultLogs.splice(existingIdx, 1);
-                saveLocalData(); renderCheckinList();
-                return showToast(`Đã hủy lỗi "${note}" (hết đỏ).`, 'info');
-            }
-
             const needConfirm = state.currentUser.role !== 'staff';
             state.faultLogs.unshift({
                 id: 'log_' + Date.now(),
