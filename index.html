@@ -187,6 +187,7 @@
                         <input id="checkin-search" type="text" oninput="renderCheckinList()" placeholder="Tên, lớp, phòng, SĐT..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-blue-500 outline-none">
                     </div>
                 </div>
+            </div>
 
             <div id="checkin-cards-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
         </section>
@@ -1465,15 +1466,19 @@
             const date = document.getElementById('checkin-date').value || getTodayISO();
             if (!canCurrentUserModifyDate(date)) return showToast('Bạn chỉ được ghi nhận lỗi trong đúng thứ trực của mình!', 'error');
 
-            // Bật/tắt 1 chạm: nếu chính người vừa ghi bấm lại lỗi này trong ngày thì hủy ngay
-            const existingIdx = state.faultLogs.findIndex(l =>
-                l.studentId === studentId &&
-                l.date === date &&
-                l.note === note &&
-                l.createdByUsername === state.currentUser.username
-            );
-            if (existingIdx !== -1) {
-                state.faultLogs.splice(existingIdx, 1);
+            // Bật/tắt 1 chạm: nếu đã có lỗi này trong ngày (do chính người này ghi hoặc Staff trực ngày đó) thì hủy ngay
+            const existingIndices = [];
+            state.faultLogs.forEach((l, idx) => {
+                if (l.studentId === studentId && l.date === date && l.note === note) {
+                    if (l.createdByUsername === state.currentUser.username || state.currentUser.role === 'staff' || state.currentUser.role === 'admin') {
+                        existingIndices.push(idx);
+                    }
+                }
+            });
+            if (existingIndices.length > 0) {
+                for (let i = existingIndices.length - 1; i >= 0; i--) {
+                    state.faultLogs.splice(existingIndices[i], 1);
+                }
                 saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
                 showToast(`Đã hủy lỗi "${note}"!`, 'info');
                 return;
