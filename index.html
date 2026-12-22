@@ -1401,6 +1401,27 @@
             saveLocalData(); renderCheckinList(); renderSummaryTable();
             showToast('Staff trực đã xác nhận lỗi!', 'success');
         }
+        function openFaultModal(studentId) {
+            const st = state.students.find(s => s.id === studentId);
+            if (!st) return;
+            const date = document.getElementById('checkin-date').value || getTodayISO();
+            if (!canCurrentUserModifyDate(date)) {
+                return showToast('Bạn chỉ được ghi nhận lỗi trong đúng thứ trực của mình!', 'error');
+            }
+            document.getElementById('fault-student-id').value = st.id;
+            document.getElementById('fault-student-info').textContent = `${st.name} • Lớp ${st.className} • Phòng ${st.room} (Ngày: ${date})`;
+            document.getElementById('fault-note-input').value = '';
+            document.getElementById('fault-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('fault-note-input').focus(), 50);
+        }
+        function closeFaultModal() {
+            document.getElementById('fault-modal').classList.add('hidden');
+        }
+        function deleteFaultLog(logId) {
+            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
+            saveLocalData(); renderCheckinList(); renderSummaryTable();
+            showToast('Đã xóa lỗi (trong thời hạn 1 tiếng)!', 'info');
+        }
         function requestDeleteLog(logId, reqType) {
             const log = state.faultLogs.find(l => l.id === logId);
             if (!log) return;
