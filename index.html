@@ -1450,6 +1450,19 @@
                         <td class="p-3 font-mono text-xs">${st.phone || '-'}</td>
                         <td class="p-3 font-mono text-xs text-emerald-700 font-semibold">${st.parentPhone || '-'}</td>
                         <td class="p-3">${extraStr ? `<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-xs font-bold">${extraStr}</span>` : `<span class="text-slate-400 text-xs">-</span>`}</td>
+                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                            ${isAdmin ? `<button type="button" onclick="openEditStudentModal('${st.id}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-xs font-bold">✏️ Sửa</button><button type="button" onclick="deleteStudent('${st.id}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold">Xóa</button>` : `<span class="text-[11px] text-slate-400 italic">Chỉ xem</span>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="8" class="p-8 text-center text-slate-400">Không tìm thấy học sinh nào.</td></tr>`;
+        }
+
+        function setExtraDaysCheckboxes(days) {
+            const set = new Set((days || []).map(Number));
+            document.querySelectorAll('.extra-day-cb').forEach(cb => cb.checked = set.has(Number(cb.value)));
+        }
+
         function confirmLogByStaff(logId) {
             const log = state.faultLogs.find(l => l.id === logId);
             if (!log) return;
