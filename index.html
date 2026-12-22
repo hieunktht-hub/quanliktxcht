@@ -71,9 +71,6 @@
             <button type="button" onclick="switchTab('checkin')" id="tab-btn-checkin" class="tab-active flex-1 min-w-[115px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
                 📋 Điểm danh & Lỗi
             </button>
-            <button type="button" onclick="switchTab('approvals')" id="tab-btn-approvals" class="hidden flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
-                🔔 Cần phê duyệt <span id="approvals-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
-            </button>
             <button type="button" onclick="switchTab('summary')" id="tab-btn-summary" class="flex-1 min-w-[115px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
                 📊 Tổng hợp Báo cáo
             </button>
@@ -146,23 +143,22 @@
 
         <!-- ======================= 2. TAB ĐIỂM DANH & LỖI ======================= -->
         <section id="view-checkin" class="hidden space-y-4">
-            <!-- Hộp thông báo yêu cầu cần phê duyệt (hiện trên đầu khi đăng nhập) -->
-            <div id="approval-alert-banner" class="hidden"></div>
-
-            <!-- Bộ lọc & Thống kê Điểm danh -->
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <div id="duty-permission-banner" class="text-xs font-bold"></div>
-                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Tổng: <b id="stat-total">0</b></span>
-                        <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700">Có lỗi: <b id="stat-fault">0</b></span>
-                        <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700">Học thêm tối: <b id="stat-extra">0</b></span>
+                    <div id="checkin-admin-actions" class="hidden flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openAddStudentModal()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                            ➕ Thêm học sinh
+                        </button>
+                        <button type="button" onclick="openExcelImportModal()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                            📤 Nhập Excel (6 cột)
+                        </button>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Ngày điểm danh</label>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Ngày trực</label>
                         <input id="checkin-date" type="date" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
                     </div>
                     <div>
@@ -174,33 +170,28 @@
                         <select id="checkin-class-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"></select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Lọc trạng thái</label>
                         <select id="checkin-extra-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
                             <option value="ALL">Tất cả học sinh</option>
                             <option value="EXTRA">Có lịch học thêm tối</option>
-                            <option value="IN_DORM">Ở KTX buổi tối</option>
-                            <option value="FAULT">Đã ghi nhận lỗi</option>
+                            <option value="IN_DORM">Ở KTX (không học thêm)</option>
+                            <option value="FAULT">Có lỗi hôm nay</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Tìm nhanh</label>
-                        <input id="checkin-search" type="text" oninput="renderCheckinList()" placeholder="Tên, lớp, phòng, SĐT..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:border-blue-500 outline-none">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Tìm kiếm</label>
+                        <input id="checkin-search" type="text" oninput="renderCheckinList()" placeholder="Tên, lớp, phòng, SĐT..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
                     </div>
                 </div>
 
-            <div id="checkin-cards-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
-        </section>
-
-        <!-- ======================= 2B. TAB CẦN PHÊ DUYỆT (STAFF & ADMIN) ======================= -->
-        <section id="view-approvals" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-base sm:text-lg font-extrabold text-slate-800">🔔 Danh sách Cần phê duyệt</h2>
-                    <p id="approvals-subtitle" class="text-xs text-slate-500">Các yêu cầu xác nhận lỗi hoặc xin xóa lỗi đang chờ xử lý.</p>
+                <div class="flex flex-wrap gap-3 text-xs font-bold pt-1">
+                    <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-lg">Tổng hiển thị: <b id="stat-total">0</b></span>
+                    <span class="px-3 py-1 bg-rose-50 text-rose-700 rounded-lg">Có lỗi: <b id="stat-fault">0</b></span>
+                    <span class="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg">Học thêm tối: <b id="stat-extra">0</b></span>
                 </div>
             </div>
 
-            <div id="approvals-list-container" class="space-y-2.5"></div>
+            <div id="checkin-cards-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
         </section>
 
         <!-- ======================= 3. TAB TỔNG HỢP BÁO CÁO ======================= -->
@@ -979,20 +970,16 @@
             document.getElementById('btn-students-import')?.classList.toggle('hidden', !isAdmin);
             document.getElementById('btn-fix-phones')?.classList.toggle('hidden', !isAdmin);
             document.getElementById('tab-btn-users')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('tab-btn-approvals')?.classList.toggle('hidden', role !== 'admin' && role !== 'staff');
 
-            updateApprovalsBadge();
             if (state.activeTab === 'users' && !isAdmin) state.activeTab = 'checkin';
-            if (state.activeTab === 'approvals' && role !== 'admin' && role !== 'staff') state.activeTab = 'checkin';
             switchTab(state.activeTab || 'checkin');
         }
 
         function switchTab(tab) {
             if (!state.currentUser) return;
             if (tab === 'users' && state.currentUser.role !== 'admin') return showToast('Chỉ Admin mới có quyền truy cập Quản lý Tài khoản!', 'error');
-            if (tab === 'approvals' && state.currentUser.role !== 'admin' && state.currentUser.role !== 'staff') return showToast('Tab này chỉ dành cho Staff và Admin!', 'error');
             state.activeTab = tab;
-            ['checkin', 'approvals', 'summary', 'students', 'users'].forEach(t => {
+            ['checkin', 'summary', 'students', 'users'].forEach(t => {
                 const viewEl = document.getElementById('view-' + t);
                 const btnEl = document.getElementById('tab-btn-' + t);
                 if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
@@ -1002,7 +989,6 @@
                 }
             });
             if (tab === 'checkin') renderCheckinList();
-            if (tab === 'approvals') renderApprovalsTab();
             if (tab === 'summary') renderSummaryTable();
             if (tab === 'students') renderStudentsTable();
             if (tab === 'users') renderUsersTable();
@@ -1371,66 +1357,152 @@
             if (totalEl) totalEl.textContent = filtered.length;
             if (faultEl) faultEl.textContent = faultCount;
             if (extraEl) extraEl.textContent = extraCount;
-            updateApprovalsBadge();
         }
 
-        function getPendingApprovalsForCurrentUser() {
+        function quickRecordFault(studentId, note) {
+            const date = document.getElementById('checkin-date').value || getTodayISO();
+            if (!canCurrentUserModifyDate(date)) return showToast('Bạn chỉ được ghi nhận lỗi trong đúng thứ trực của mình!', 'error');
+            const needConfirm = state.currentUser.role !== 'staff';
+            state.faultLogs.unshift({
+                id: 'log_' + Date.now(),
+                studentId,
+                date,
+                note,
+                createdBy: state.currentUser.fullName,
+                createdByUsername: state.currentUser.username,
+                createdByRole: state.currentUser.role,
+                createdAt: Date.now(),
+                status: needConfirm ? 'pending_staff_confirm' : 'confirmed',
+                deleteRequest: null
+            });
+            saveLocalData(); renderCheckinList();
+            showToast(needConfirm ? `Đã ghi nhận "${note}" (Chờ Staff trực xác nhận).` : `Đã ghi nhận lỗi "${note}"!`, 'success');
+        }
+
+        function renderLogActionButtons(log) {
             const role = state.currentUser?.role;
-            if (role === 'staff') {
-                return state.faultLogs.filter(l => l.status === 'pending_staff_confirm' || l.deleteRequest === 'admin_wants_delete');
+            const isCreator = log.createdByUsername === state.currentUser?.username;
+            const withinOneHour = (Date.now() - (log.createdAt || 0)) <= 3600000;
+            const btns = [];
+            if (log.status === 'pending_staff_confirm' && role === 'staff') {
+                btns.push(`<button type="button" onclick="confirmLogByStaff('${log.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold">✅ Xác nhận lỗi</button>`);
             }
-            if (role === 'admin') {
-                return state.faultLogs.filter(l => l.deleteRequest === 'staff_wants_delete');
+            if (log.deleteRequest === 'admin_wants_delete' && role === 'staff') {
+                btns.push(`<button type="button" onclick="approveDeleteLog('${log.id}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold">✅ Đồng ý xóa (Admin)</button>`);
+            } else if (log.deleteRequest === 'staff_wants_delete' && role === 'admin') {
+                btns.push(`<button type="button" onclick="approveDeleteLog('${log.id}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold">✅ Duyệt xóa (Staff)</button>`);
+            } else if (role === 'staff' && isCreator && withinOneHour) {
+                btns.push(`<button type="button" onclick="deleteFaultLog('${log.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold">🗑️ Xóa ngay (&lt;1h)</button>`);
+            } else if (role === 'staff' && isCreator) {
+                btns.push(`<button type="button" onclick="requestDeleteLog('${log.id}', 'staff_wants_delete')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] font-bold">📨 Xin Admin xóa</button>`);
+            } else if (role === 'admin') {
+                btns.push(`<button type="button" onclick="requestDeleteLog('${log.id}', 'admin_wants_delete')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] font-bold">📨 Xin Staff đồng ý xóa</button>`);
             }
-            return [];
+            return btns.join('') || `<span class="text-[11px] text-slate-400 italic">Chỉ xem</span>`;
         }
 
-        function updateApprovalsBadge() {
-            const badge = document.getElementById('approvals-badge');
-            if (!badge) return;
-            const count = getPendingApprovalsForCurrentUser().length;
-            badge.textContent = count;
-            badge.classList.toggle('hidden', count === 0);
+        function confirmLogByStaff(logId) {
+            const log = state.faultLogs.find(l => l.id === logId);
+            if (!log) return;
+            log.status = 'confirmed';
+            saveLocalData(); renderCheckinList(); renderSummaryTable();
+            showToast('Staff trực đã xác nhận lỗi!', 'success');
+        }
+        function openFaultModal(studentId) {
+            const st = state.students.find(s => s.id === studentId);
+            if (!st) return;
+            const date = document.getElementById('checkin-date').value || getTodayISO();
+            if (!canCurrentUserModifyDate(date)) {
+                return showToast('Bạn chỉ được ghi nhận lỗi trong đúng thứ trực của mình!', 'error');
+            }
+            document.getElementById('fault-student-id').value = st.id;
+            document.getElementById('fault-student-info').textContent = `${st.name} • Lớp ${st.className} • Phòng ${st.room} (Ngày: ${date})`;
+            document.getElementById('fault-note-input').value = '';
+            document.getElementById('fault-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('fault-note-input').focus(), 50);
+        }
+        function closeFaultModal() {
+            document.getElementById('fault-modal').classList.add('hidden');
+        }
+        function deleteFaultLog(logId) {
+            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
+            saveLocalData(); renderCheckinList(); renderSummaryTable();
+            showToast('Đã xóa lỗi (trong thời hạn 1 tiếng)!', 'info');
+        }
+        function requestDeleteLog(logId, reqType) {
+            const log = state.faultLogs.find(l => l.id === logId);
+            if (!log) return;
+            log.deleteRequest = reqType;
+            saveLocalData(); renderCheckinList(); renderSummaryTable();
+            showToast(reqType === 'admin_wants_delete' ? 'Đã gửi yêu cầu chờ Staff ghi lỗi đồng ý xóa.' : 'Đã gửi yêu cầu chờ Admin duyệt xóa.', 'info');
+        }
+        function approveDeleteLog(logId) {
+            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
+            saveLocalData(); renderCheckinList(); renderSummaryTable();
+            showToast('Đã đồng ý xóa lỗi!', 'success');
         }
 
-        function renderApprovalsTab() {
-            const container = document.getElementById('approvals-list-container');
-            const subtitle = document.getElementById('approvals-subtitle');
-            if (!container || !state.currentUser) return;
+        function handleSaveFault(e) {
+            e.preventDefault();
+            const date = document.getElementById('checkin-date').value || getTodayISO();
+            if (!canCurrentUserModifyDate(date)) return showToast('Bạn không có quyền ghi nhận lỗi vào ngày này!', 'error');
+            const note = document.getElementById('fault-note-input').value.trim();
+            if (!note) return;
+            const needConfirm = state.currentUser.role !== 'staff';
+            state.faultLogs.unshift({
+                id: 'log_' + Date.now(),
+                studentId: document.getElementById('fault-student-id').value,
+                date,
+                note,
+                createdBy: state.currentUser.fullName,
+                createdByUsername: state.currentUser.username,
+                createdByRole: state.currentUser.role,
+                createdAt: Date.now(),
+                status: needConfirm ? 'pending_staff_confirm' : 'confirmed',
+                deleteRequest: null
+            });
+            saveLocalData(); closeFaultModal(); renderCheckinList();
+            showToast(needConfirm ? 'Đã ghi nhận lỗi (Chờ Staff trực xác nhận).' : 'Đã phê duyệt lỗi thành công!', 'success');
+        }
 
-            const role = state.currentUser.role;
-            if (subtitle) {
-                subtitle.textContent = role === 'staff'
-                    ? 'Danh sách lỗi do Admin/Moderator ghi nhận chờ Staff xác nhận, hoặc yêu cầu Admin xin xóa lỗi.'
-                    : 'Danh sách yêu cầu từ Staff xin Admin duyệt xóa lỗi (quá thời hạn 1 tiếng).';
+        function setReportRange(type) {
+            const today = new Date();
+            const toISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const fromEl = document.getElementById('report-from-date');
+            const toEl = document.getElementById('report-to-date');
+            if (type === 'all') { fromEl.value = ''; toEl.value = ''; }
+            else {
+                const start = new Date(today);
+                if (type === 'week') start.setDate(today.getDate() - 7);
+                if (type === 'month') start.setMonth(today.getMonth() - 1);
+                if (type === 'semester') start.setMonth(today.getMonth() - 4);
+                fromEl.value = toISO(start); toEl.value = toISO(today);
             }
+            renderSummaryTable();
+        }
 
-            const items = getPendingApprovalsForCurrentUser();
-            updateApprovalsBadge();
+        function getFilteredFaultLogs() {
+            const from = document.getElementById('report-from-date')?.value || '';
+            const to = document.getElementById('report-to-date')?.value || '';
+            return state.faultLogs.filter(l => (!from || l.date >= from) && (!to || l.date <= to));
+        }
 
-            if (!items.length) {
-                container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm font-medium border border-slate-200">Hiện không có yêu cầu nào đang chờ phê duyệt.</div>`;
-                return;
-            }
-
-            container.innerHTML = items.map(l => {
+        function renderSummaryTable() {
+            const tbody = document.getElementById('summary-table-body');
+            const logs = getFilteredFaultLogs();
+            if (!logs.length) return tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Chưa có lượt ghi nhận lỗi nào trong khoảng ngày này.</td></tr>`;
+            tbody.innerHTML = logs.map(l => {
                 const st = state.students.find(s => s.id === l.studentId) || { name: 'Đã xóa', className: '-', room: '-' };
-                const reqText = l.status === 'pending_staff_confirm'
-                    ? `Yêu cầu xác nhận lỗi mới (ghi bởi <b>${l.createdBy}</b>)`
-                    : (l.deleteRequest === 'admin_wants_delete' ? 'Admin gửi yêu cầu xin xóa lỗi này' : `Staff <b>${l.createdBy}</b> gửi yêu cầu xin xóa lỗi này`);
-                const btn = l.status === 'pending_staff_confirm'
-                    ? `<button type="button" onclick="confirmLogByStaff('${l.id}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">✅ Xác nhận lỗi</button>`
-                    : `<button type="button" onclick="approveDeleteLog('${l.id}')" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm transition">✅ Đồng ý xóa</button>`;
-
+                const statusBadge = l.status === 'pending_staff_confirm' ? '<span class="ml-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold">Chờ Staff xác nhận</span>' : '';
                 return `
-                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200 flex flex-wrap items-center justify-between gap-3">
-                        <div class="space-y-1">
-                            <p class="text-sm font-extrabold text-slate-800">${st.name} <span class="font-normal text-xs text-slate-500">• ${st.className} • Phòng <b class="text-blue-700">${st.room}</b></span></p>
-                            <p class="text-xs text-rose-700 font-semibold">Ngày <span class="font-mono">${l.date}</span>: ${l.note}</p>
-                            <p class="text-[11px] text-amber-800 bg-amber-50 inline-block px-2 py-0.5 rounded-md border border-amber-200/70">${reqText}</p>
-                        </div>
-                        <div class="shrink-0">${btn}</div>
-                    </div>
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 font-mono text-xs font-semibold">${l.date}</td>
+                        <td class="p-3 font-bold text-slate-800">${st.name}</td>
+                        <td class="p-3">${st.className} • <b class="text-blue-700">${st.room}</b></td>
+                        <td class="p-3 text-rose-700 font-medium">${l.note}</td>
+                        <td class="p-3 text-xs text-slate-500">${l.createdBy}${statusBadge}</td>
+                        <td class="p-3 text-right space-x-1 whitespace-nowrap">${renderLogActionButtons(l)}</td>
+                    </tr>
                 `;
             }).join('');
         }
@@ -1461,31 +1533,6 @@
         function setExtraDaysCheckboxes(days) {
             const set = new Set((days || []).map(Number));
             document.querySelectorAll('.extra-day-cb').forEach(cb => cb.checked = set.has(Number(cb.value)));
-        }
-
-        function confirmLogByStaff(logId) {
-            const log = state.faultLogs.find(l => l.id === logId);
-            if (!log) return;
-            log.status = 'confirmed';
-            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
-            showToast('Staff trực đã xác nhận lỗi!', 'success');
-        }
-        function deleteFaultLog(logId) {
-            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
-            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
-            showToast('Đã xóa lỗi (trong thời hạn 1 tiếng)!', 'info');
-        }
-        function requestDeleteLog(logId, reqType) {
-            const log = state.faultLogs.find(l => l.id === logId);
-            if (!log) return;
-            log.deleteRequest = reqType;
-            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
-            showToast(reqType === 'admin_wants_delete' ? 'Đã gửi yêu cầu chờ Staff ghi lỗi đồng ý xóa.' : 'Đã gửi yêu cầu chờ Admin duyệt xóa.', 'info');
-        }
-        function approveDeleteLog(logId) {
-            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
-            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
-            showToast('Đã đồng ý xóa lỗi!', 'success');
         }
         function getSelectedExtraDays() {
             const days = [];
