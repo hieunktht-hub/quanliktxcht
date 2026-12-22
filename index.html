@@ -1559,18 +1559,6 @@
             }
             return [];
         }
-        function requestDeleteLog(logId, reqType) {
-            const log = state.faultLogs.find(l => l.id === logId);
-            if (!log) return;
-            log.deleteRequest = reqType;
-            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
-            showToast(reqType === 'admin_wants_delete' ? 'Đã gửi yêu cầu chờ Staff ghi lỗi đồng ý xóa.' : 'Đã gửi yêu cầu chờ Admin duyệt xóa.', 'info');
-        }
-        function approveDeleteLog(logId) {
-            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
-            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
-            showToast('Đã đồng ý xóa lỗi!', 'success');
-        }
 
         function quickRecordFault(studentId, note) {
             const date = document.getElementById('checkin-date').value || getTodayISO();
