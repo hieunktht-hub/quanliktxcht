@@ -56,6 +56,9 @@
                 <button id="btn-auth-toggle" type="button" onclick="openLoginModal()" class="px-3.5 py-2 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs shadow-sm transition">
                     🔐 Giám thị / Quản trị
                 </button>
+                <button id="btn-change-my-pass" type="button" onclick="openChangeMyPassModal()" class="hidden px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs shadow-sm transition">
+                    🔑 Đổi mật khẩu
+                </button>
                 <button id="btn-logout" type="button" onclick="logoutUser()" class="hidden px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shadow-sm transition">
                     🚪 Đăng xuất
                 </button>
@@ -714,6 +717,35 @@
         </div>
     </div>
 
+    <!-- ======================= MODAL ĐỔI MẬT KHẨU CÁ NHÂN (MOD / STAFF / ADMIN) ======================= -->
+    <div id="change-my-pass-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-blue-700">🔑 Đổi mật khẩu tài khoản</h3>
+                <button type="button" onclick="closeChangeMyPassModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
+            </div>
+            <p id="change-my-pass-info" class="text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></p>
+            <form onsubmit="handleChangeMyPass(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu hiện tại *</label>
+                    <input id="my-old-pass" type="password" required placeholder="Nhập mật khẩu cũ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu mới *</label>
+                    <input id="my-new-pass" type="password" minlength="4" required placeholder="Tối thiểu 4 ký tự..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nhập lại mật khẩu mới *</label>
+                    <input id="my-confirm-pass" type="password" minlength="4" required placeholder="Nhập lại mật khẩu mới..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeChangeMyPassModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Hủy</button>
+                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm">Lưu mật khẩu mới</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         const ALL_CLASSES = [
             '10 Toán','10 Toán 1','10 Toán 2','10 T2','10 Lý','10 Tin','10 Sinh','10 Sử','10 Anh',
@@ -949,6 +981,7 @@
         function updateUserHeaderUI() {
             const btnLogin = document.getElementById('btn-auth-toggle');
             const btnLogout = document.getElementById('btn-logout');
+            const btnChangePass = document.getElementById('btn-change-my-pass');
             const navTabs = document.getElementById('staff-nav-tabs');
             const subtitle = document.getElementById('current-user-subtitle');
 
@@ -956,6 +989,7 @@
                 subtitle.textContent = 'Cổng tra cứu Phụ huynh & Giám thị';
                 btnLogin.classList.remove('hidden');
                 btnLogout.classList.add('hidden');
+                btnChangePass?.classList.add('hidden');
                 navTabs.classList.add('hidden');
                 ['view-checkin', 'view-summary', 'view-students', 'view-users'].forEach(id => document.getElementById(id).classList.add('hidden'));
                 document.getElementById('view-parent').classList.remove('hidden');
@@ -972,6 +1006,7 @@
 
             btnLogin.classList.add('hidden');
             btnLogout.classList.remove('hidden');
+            btnChangePass?.classList.remove('hidden');
             navTabs.classList.remove('hidden');
             document.getElementById('view-parent').classList.add('hidden');
 
@@ -1042,6 +1077,37 @@
             updateUserHeaderUI();
             switchPublicTab('parent');
             showToast('Đã đăng xuất thành công.', 'info');
+        }
+
+        function openChangeMyPassModal() {
+            if (!state.currentUser) return;
+            document.getElementById('change-my-pass-info').textContent = `Tài khoản: ${state.currentUser.username} • ${state.currentUser.fullName}`;
+            document.getElementById('my-old-pass').value = '';
+            document.getElementById('my-new-pass').value = '';
+            document.getElementById('my-confirm-pass').value = '';
+            document.getElementById('change-my-pass-modal').classList.remove('hidden');
+        }
+        function closeChangeMyPassModal() {
+            document.getElementById('change-my-pass-modal').classList.add('hidden');
+        }
+        function handleChangeMyPass(e) {
+            e.preventDefault();
+            if (!state.currentUser) return;
+            const oldP = document.getElementById('my-old-pass').value.trim();
+            const newP = document.getElementById('my-new-pass').value.trim();
+            const confirmP = document.getElementById('my-confirm-pass').value.trim();
+            if (oldP !== state.currentUser.password) return showToast('Mật khẩu hiện tại không đúng!', 'error');
+            if (newP.length < 4) return showToast('Mật khẩu mới phải tối thiểu 4 ký tự!', 'error');
+            if (newP !== confirmP) return showToast('Mật khẩu nhập lại không khớp!', 'error');
+            const idx = state.users.findIndex(u => u.username === state.currentUser.username);
+            if (idx !== -1) state.users[idx].password = newP;
+            state.currentUser.password = newP;
+            if (localStorage.getItem(STORAGE_KEY_REMEMBER)) {
+                localStorage.setItem(STORAGE_KEY_REMEMBER, JSON.stringify(state.currentUser));
+            }
+            saveLocalData();
+            closeChangeMyPassModal();
+            showToast('Đã đổi mật khẩu thành công!', 'success');
         }
 
         // --- QUẢN LÝ TÀI KHOẢN (CHỈ ADMIN) ---
@@ -1391,10 +1457,16 @@
                 const st = state.students.find(s => s.id === l.studentId) || { name: 'Đã xóa', className: '-', room: '-' };
                 const reqText = l.status === 'pending_staff_confirm'
                     ? `Yêu cầu xác nhận lỗi mới (ghi bởi <b>${l.createdBy}</b>)`
-                    : (l.deleteRequest === 'admin_wants_delete' ? 'Admin gửi yêu cầu xin xóa lỗi này' : `Staff <b>${l.createdBy}</b> gửi yêu cầu xin xóa lỗi này`);
+                    : (l.deleteRequest === 'admin_wants_delete' ? 'Admin gửi yêu cầu xin xóa lỗi này' : (l.deleteRequest === 'mod_wants_delete' ? 'Moderator gửi yêu cầu xin xóa lỗi này' : `Staff <b>${l.createdBy}</b> gửi yêu cầu xin xóa lỗi này`));
                 const btn = l.status === 'pending_staff_confirm'
-                    ? `<button type="button" onclick="confirmLogByStaff('${l.id}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">✅ Xác nhận lỗi</button>`
-                    : `<button type="button" onclick="approveDeleteLog('${l.id}')" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm transition">✅ Đồng ý xóa</button>`;
+                    ? `<div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="confirmLogByStaff('${l.id}')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">✅ Xác nhận</button>
+                        <button type="button" onclick="rejectLogByStaff('${l.id}')" class="px-3 py-2 bg-slate-100 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold border border-slate-200 transition">❌ Không xác nhận</button>
+                       </div>`
+                    : `<div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="approveDeleteLog('${l.id}')" class="px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm transition">✅ Xác nhận xóa</button>
+                        <button type="button" onclick="rejectDeleteLog('${l.id}')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold border border-slate-200 transition">❌ Không xác nhận</button>
+                       </div>`;
 
                 return `
                     <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200 flex flex-wrap items-center justify-between gap-3">
@@ -1444,10 +1516,48 @@
             saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
             showToast('Staff trực đã xác nhận lỗi!', 'success');
         }
+        function rejectLogByStaff(logId) {
+            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
+            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
+            showToast('Đã từ chối (không xác nhận) lỗi mới!', 'info');
+        }
         function deleteFaultLog(logId) {
             state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
             saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
             showToast('Đã xóa lỗi (trong thời hạn 1 tiếng)!', 'info');
+        }
+        function requestDeleteLog(logId, reqType) {
+            const log = state.faultLogs.find(l => l.id === logId);
+            if (!log) return;
+            log.deleteRequest = reqType;
+            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
+            const msg = reqType === 'admin_wants_delete'
+                ? 'Đã gửi yêu cầu chờ Staff đồng ý xóa.'
+                : (reqType === 'mod_wants_delete' ? 'Đã gửi yêu cầu chờ Staff đồng ý xóa.' : 'Đã gửi yêu cầu chờ Admin duyệt xóa.');
+            showToast(msg, 'info');
+        }
+        function approveDeleteLog(logId) {
+            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
+            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
+            showToast('Đã đồng ý xóa lỗi!', 'success');
+        }
+        function rejectDeleteLog(logId) {
+            const log = state.faultLogs.find(l => l.id === logId);
+            if (!log) return;
+            log.deleteRequest = null;
+            saveLocalData(); renderCheckinList(); renderSummaryTable(); renderApprovalsTab();
+            showToast('Đã từ chối (không xác nhận) yêu cầu xóa lỗi!', 'info');
+        }
+
+        function getPendingApprovalsForCurrentUser() {
+            const role = state.currentUser?.role;
+            if (role === 'staff') {
+                return state.faultLogs.filter(l => l.status === 'pending_staff_confirm' || l.deleteRequest === 'admin_wants_delete' || l.deleteRequest === 'mod_wants_delete');
+            }
+            if (role === 'admin') {
+                return state.faultLogs.filter(l => l.deleteRequest === 'staff_wants_delete');
+            }
+            return [];
         }
         function requestDeleteLog(logId, reqType) {
             const log = state.faultLogs.find(l => l.id === logId);
@@ -1548,18 +1658,23 @@
             const withinOneHour = (Date.now() - (log.createdAt || 0)) <= 3600000;
             const btns = [];
             if (log.status === 'pending_staff_confirm' && role === 'staff') {
-                btns.push(`<button type="button" onclick="confirmLogByStaff('${log.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold">✅ Xác nhận lỗi</button>`);
+                btns.push(`<button type="button" onclick="confirmLogByStaff('${log.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold">✅ Xác nhận</button>`);
+                btns.push(`<button type="button" onclick="rejectLogByStaff('${log.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] font-bold">❌ Không</button>`);
             }
-            if (log.deleteRequest === 'admin_wants_delete' && role === 'staff') {
-                btns.push(`<button type="button" onclick="approveDeleteLog('${log.id}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold">✅ Đồng ý xóa (Admin)</button>`);
+            if ((log.deleteRequest === 'admin_wants_delete' || log.deleteRequest === 'mod_wants_delete') && role === 'staff') {
+                btns.push(`<button type="button" onclick="approveDeleteLog('${log.id}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold">✅ Xóa</button>`);
+                btns.push(`<button type="button" onclick="rejectDeleteLog('${log.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold">❌ Không</button>`);
             } else if (log.deleteRequest === 'staff_wants_delete' && role === 'admin') {
-                btns.push(`<button type="button" onclick="approveDeleteLog('${log.id}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold">✅ Duyệt xóa (Staff)</button>`);
+                btns.push(`<button type="button" onclick="approveDeleteLog('${log.id}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold">✅ Xóa</button>`);
+                btns.push(`<button type="button" onclick="rejectDeleteLog('${log.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold">❌ Không</button>`);
             } else if (role === 'staff' && isCreator && withinOneHour) {
                 btns.push(`<button type="button" onclick="deleteFaultLog('${log.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold">🗑️ Xóa ngay (&lt;1h)</button>`);
             } else if (role === 'staff' && isCreator) {
                 btns.push(`<button type="button" onclick="requestDeleteLog('${log.id}', 'staff_wants_delete')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] font-bold">📨 Xin Admin xóa</button>`);
             } else if (role === 'admin') {
                 btns.push(`<button type="button" onclick="requestDeleteLog('${log.id}', 'admin_wants_delete')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] font-bold">📨 Xin Staff đồng ý xóa</button>`);
+            } else if (role === 'moderator') {
+                btns.push(`<button type="button" onclick="requestDeleteLog('${log.id}', 'mod_wants_delete')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] font-bold">📨 Xin Staff đồng ý xóa</button>`);
             }
             return btns.join('') || `<span class="text-[11px] text-slate-400 italic">Chỉ xem</span>`;
         }
