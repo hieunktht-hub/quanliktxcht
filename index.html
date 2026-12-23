@@ -136,10 +136,6 @@
                         <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu (Password)</label>
                         <input id="pub-login-password" type="password" required placeholder="Nhập mật khẩu..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
                     </div>
-                    <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
-                        <input id="pub-login-remember" type="checkbox" checked class="accent-blue-600">
-                        Ghi nhớ đăng nhập trên máy cá nhân này cho tiện
-                    </label>
                     <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-sm transition">
                         Đăng nhập hệ thống
                     </button>
@@ -379,6 +375,18 @@
                     <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-sm">Lưu mật khẩu</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ======================= MODAL XÁC NHẬN XÓA TOÀN BỘ HỌC SINH ======================= -->
+    <div id="confirm-clear-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <h3 class="text-lg font-extrabold text-rose-600">🗑️ Xóa toàn bộ học sinh?</h3>
+            <p class="text-xs text-slate-600">Hành động này sẽ xóa sạch danh sách học sinh hiện tại để anh nhập danh sách Excel mới. Dữ liệu sẽ đồng bộ sang tất cả các máy khác.</p>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="closeClearStudentsModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Hủy</button>
+                <button type="button" onclick="confirmClearAllStudents()" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm">Xóa toàn bộ</button>
+            </div>
         </div>
     </div>
 
@@ -686,16 +694,11 @@
 
         const DEFAULT_STUDENTS = [];
 
-        const STORAGE_KEY_STUDENTS = 'ktx_cht_students_v4';
-        const STORAGE_KEY_LOGS = 'ktx_cht_logs_v4';
-        const STORAGE_KEY_USERS = 'ktx_cht_users_v4';
-        const STORAGE_KEY_ABSENCES = 'ktx_cht_absences_v4';
-        const STORAGE_KEY_REMEMBER = 'ktx_cht_remember_user_v4';
         const state = {
             currentUser: null,
             activeTab: 'checkin',
-            users: [],
-            students: [],
+            users: [...DEFAULT_USERS],
+            students: [...DEFAULT_STUDENTS],
             faultLogs: [],
             absenceReports: [],
             parsedExcelRows: [],
@@ -704,29 +707,259 @@
             excelHeaderRowIdx: 0
         };
 
-        function loadLocalData() {
-            try {
-                const savedSt = localStorage.getItem(STORAGE_KEY_STUDENTS);
-                const savedLogs = localStorage.getItem(STORAGE_KEY_LOGS);
-                const savedUsers = localStorage.getItem(STORAGE_KEY_USERS);
-                const savedAbs = localStorage.getItem(STORAGE_KEY_ABSENCES);
-                state.students = savedSt ? JSON.parse(savedSt) : [...DEFAULT_STUDENTS];
-                state.faultLogs = savedLogs ? JSON.parse(savedLogs) : [];
-                state.users = savedUsers ? JSON.parse(savedUsers) : [...DEFAULT_USERS];
-                state.absenceReports = savedAbs ? JSON.parse(savedAbs) : [];
-            } catch (e) {
-                state.students = [...DEFAULT_STUDENTS];
-                state.faultLogs = [];
-                state.users = [...DEFAULT_USERS];
-                state.absenceReports = [];
-            }
-        }
-
-        function saveLocalData() {
-            // Đồng bộ dữ liệu lên đám mây theo thời gian thực
+        function saveData() {
             if (typeof window.syncAllToCloud === 'function') {
                 window.syncAllToCloud();
             }
+        }
+
+        // --- CÁC HÀM TIỆN ÍCH ---
+        function normalizeSinglePhone(raw) {
+            if (raw === null || raw === undefined) return '';
+            let s = String(raw).trim().replace(/\.0+$/, '');
+            let digits = s.replace(/[^\d]/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('84') && digits.length === 11) digits = '0' + digits.slice(2);
+            else if (digits.length === 9 && /^[35789]/.test(digits)) digits = '0' + digits;
+            return digits;
+        }
+
+        function normalizePhoneField(raw) {
+            if (raw === null || raw === undefined) return '';
+            const parts = String(raw).trim().split(/[\/,;|\n]+/).map(p => normalizeSinglePhone(p)).filter(Boolean);
+            return [...new Set(parts)].join(' / ');
+        }
+
+        function parseExtraDaysText(raw) {
+            if (!raw) return [];
+            if (Array.isArray(raw)) return raw.map(Number).filter(n => !isNaN(n) && n >= 0 && n <= 6);
+            const s = String(raw).toUpperCase();
+            const days = new Set();
+            if (s.includes('CN') || s.includes('CHỦ NHẬT') || s.includes('CHU NHAT')) days.add(0);
+            if (/(T2|THỨ 2|THU 2|\b2\b)/.test(s)) days.add(1);
+            if (/(T3|THỨ 3|THU 3|\b3\b)/.test(s)) days.add(2);
+            if (/(T4|THỨ 4|THU 4|\b4\b)/.test(s)) days.add(3);
+            if (/(T5|THỨ 5|THU 5|\b5\b)/.test(s)) days.add(4);
+            if (/(T6|THỨ 6|THU 6|\b6\b)/.test(s)) days.add(5);
+            if (/(T7|THỨ 7|THU 7|\b7\b)/.test(s)) days.add(6);
+            return [1, 2, 3, 4, 5, 6, 0].filter(d => days.has(d));
+        }
+
+        function formatDaysList(days) {
+            const map = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7', 0: 'CN' };
+            const set = new Set((days || []).map(Number));
+            return [1, 2, 3, 4, 5, 6, 0].filter(d => set.has(d)).map(d => map[d]).join(', ');
+        }
+
+        function formatStudentExtraLabel(st) {
+            const daysStr = formatDaysList(st.extraClassDays);
+            if (daysStr && st.extraNote) return `${daysStr} (${st.extraNote})`;
+            return daysStr || st.extraNote || '';
+        }
+
+        function getRoleBadgeHTML(role) {
+            if (role === 'admin') return '<span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-md text-xs font-bold">👑 Admin</span>';
+            if (role === 'moderator') return '<span class="px-2 py-0.5 bg-purple-100 text-purple-800 rounded-md text-xs font-bold">🛡️ Moderator</span>';
+            return '<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-xs font-bold">👮 Giám thị</span>';
+        }
+
+        function getTodayISO() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getDayOfWeekFromISO(isoDate) {
+            if (!isoDate) return new Date().getDay();
+            const [y, m, d] = isoDate.split('-').map(Number);
+            return new Date(y, m - 1, d).getDay();
+        }
+
+        function canCurrentUserModifyDate(isoDate) {
+            if (!state.currentUser) return false;
+            if (state.currentUser.role === 'admin' || state.currentUser.role === 'moderator') return true;
+            return Array.isArray(state.currentUser.dutyDays) && state.currentUser.dutyDays.includes(getDayOfWeekFromISO(isoDate));
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-slate-800 text-white' };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold transition-all duration-300 ${colors[type] || colors.info}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+        }
+
+        // Chỉ lấy danh sách Phòng và Lớp thực tế từ dữ liệu học sinh mới
+        function populateSelectOptions() {
+            const rooms = [...new Set(state.students.map(s => (s.room || '').trim()).filter(r => r && r !== '-'))].sort();
+            const classes = [...new Set(state.students.map(s => (s.className || '').trim()).filter(c => c && c !== '-'))].sort();
+            const roomFilter = document.getElementById('checkin-room-filter');
+            const classFilter = document.getElementById('checkin-class-filter');
+            if (!roomFilter || !classFilter) return;
+
+            const curRoom = roomFilter.value || 'ALL';
+            const curClass = classFilter.value || 'ALL';
+
+            roomFilter.innerHTML = '<option value="ALL">Tất cả phòng</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
+            classFilter.innerHTML = '<option value="ALL">Tất cả lớp</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+            roomFilter.value = rooms.includes(curRoom) ? curRoom : 'ALL';
+            classFilter.value = classes.includes(curClass) ? curClass : 'ALL';
+
+            const roomDL = document.getElementById('room-datalist');
+            const classDL = document.getElementById('class-datalist');
+            if (roomDL) roomDL.innerHTML = rooms.map(r => `<option value="${r}">`).join('');
+            if (classDL) classDL.innerHTML = classes.map(c => `<option value="${c}">`).join('');
+        }
+
+        function updateUserHeaderUI() {
+            const btnLogin = document.getElementById('btn-auth-toggle');
+            const btnLogout = document.getElementById('btn-logout');
+            const btnChangePw = document.getElementById('btn-change-my-pw');
+            const navTabs = document.getElementById('staff-nav-tabs');
+            const subtitle = document.getElementById('current-user-subtitle');
+
+            if (!state.currentUser) {
+                subtitle.textContent = 'Cổng tra cứu Phụ huynh & Giám thị';
+                btnLogin.classList.remove('hidden');
+                btnLogout.classList.add('hidden');
+                btnChangePw.classList.add('hidden');
+                navTabs.classList.add('hidden');
+                ['view-checkin', 'view-approvals', 'view-summary', 'view-students', 'view-users'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+                document.getElementById('view-parent').classList.remove('hidden');
+                return;
+            }
+
+            const role = state.currentUser.role;
+            const isAdmin = role === 'admin';
+            const isMod = role === 'moderator';
+            const roleBadge = isAdmin ? '👑 Admin' : (isMod ? '🛡️ Moderator' : '👮 Giám thị trực');
+            const myDays = Array.isArray(state.currentUser.dutyDays) ? state.currentUser.dutyDays : [];
+            const note = (!isAdmin && !isMod && myDays.length) ? ' • Trực: ' + formatDaysList(myDays) : (isMod ? ' • Giám sát toàn bộ ngày' : '');
+            subtitle.textContent = `${state.currentUser.fullName} (${roleBadge}${note})`;
+
+            btnLogin.classList.add('hidden');
+            btnLogout.classList.remove('hidden');
+            btnChangePw.classList.remove('hidden');
+            navTabs.classList.remove('hidden');
+            document.getElementById('view-parent').classList.add('hidden');
+
+            document.getElementById('btn-students-add')?.classList.toggle('hidden', !isAdmin);
+            document.getElementById('btn-students-import')?.classList.toggle('hidden', !isAdmin);
+            document.getElementById('btn-fix-phones')?.classList.toggle('hidden', !isAdmin);
+            document.getElementById('btn-clear-all-students')?.classList.toggle('hidden', !isAdmin);
+            document.getElementById('tab-btn-users')?.classList.toggle('hidden', !isAdmin);
+
+            if (state.activeTab === 'users' && !isAdmin) state.activeTab = 'checkin';
+            updateApprovalsBadge();
+            switchTab(state.activeTab || 'checkin');
+        }
+
+        function switchTab(tab) {
+            if (!state.currentUser) return;
+            if (tab === 'users' && state.currentUser.role !== 'admin') return showToast('Chỉ Admin mới có quyền truy cập Quản lý Tài khoản!', 'error');
+            state.activeTab = tab;
+            ['checkin', 'approvals', 'summary', 'students', 'users'].forEach(t => {
+                const viewEl = document.getElementById('view-' + t);
+                const btnEl = document.getElementById('tab-btn-' + t);
+                if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
+                if (btnEl) {
+                    btnEl.classList.toggle('tab-active', t === tab);
+                    btnEl.classList.toggle('text-slate-600', t !== tab);
+                }
+            });
+            if (tab === 'checkin') renderCheckinList();
+            if (tab === 'approvals') renderApprovalsTab();
+            if (tab === 'summary') renderSummaryTable();
+            if (tab === 'students') renderStudentsTable();
+            if (tab === 'users') renderUsersTable();
+        }
+
+        function switchPublicTab(tab) {
+            const isParent = tab === 'parent';
+            document.getElementById('public-view-parent')?.classList.toggle('hidden', !isParent);
+            document.getElementById('public-view-staff')?.classList.toggle('hidden', isParent);
+            document.getElementById('pub-tab-parent')?.classList.toggle('tab-active', isParent);
+            document.getElementById('pub-tab-parent')?.classList.toggle('text-slate-600', !isParent);
+            document.getElementById('pub-tab-staff')?.classList.toggle('tab-active', !isParent);
+            document.getElementById('pub-tab-staff')?.classList.toggle('text-slate-600', isParent);
+        }
+
+        function openLoginModal() { switchPublicTab('staff'); }
+        function closeLoginModal() { document.getElementById('login-modal').classList.add('hidden'); }
+        function handleLoginSubmit(e, source = 'modal') {
+            e.preventDefault();
+            const u = document.getElementById(source === 'public' ? 'pub-login-username' : 'login-username').value.trim();
+            const p = document.getElementById(source === 'public' ? 'pub-login-password' : 'login-password').value.trim();
+            const found = state.users.find(acc => acc.username === u && acc.password === p);
+            if (!found) return showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
+            state.currentUser = found;
+            state.activeTab = 'checkin';
+            closeLoginModal();
+            updateUserHeaderUI();
+            showToast(`Xin chào ${found.fullName}!`, 'success');
+        }
+        function logoutUser() {
+            state.currentUser = null;
+            updateUserHeaderUI();
+            switchPublicTab('parent');
+            showToast('Đã đăng xuất thành công.', 'info');
+        }
+
+        // --- ĐỔI MẬT KHẨU CÁ NHÂN ---
+        function openChangeMyPasswordModal() {
+            if (!state.currentUser) return;
+            document.getElementById('my-old-pw').value = '';
+            document.getElementById('my-new-pw').value = '';
+            document.getElementById('change-my-pw-modal').classList.remove('hidden');
+        }
+        function closeChangeMyPasswordModal() { document.getElementById('change-my-pw-modal').classList.add('hidden'); }
+        function handleSaveMyPassword(e) {
+            e.preventDefault();
+            if (!state.currentUser) return;
+            const oldPw = document.getElementById('my-old-pw').value.trim();
+            const newPw = document.getElementById('my-new-pw').value.trim();
+            const idx = state.users.findIndex(u => u.username === state.currentUser.username);
+            if (idx === -1 || state.users[idx].password !== oldPw) {
+                return showToast('Mật khẩu hiện tại không đúng!', 'error');
+            }
+            state.users[idx].password = newPw;
+            state.currentUser = state.users[idx];
+            saveData();
+            closeChangeMyPasswordModal();
+            showToast('Đã đổi mật khẩu thành công!', 'success');
+        }
+
+        // --- CHUẨN HÓA & XÓA TOÀN BỘ HỌC SINH ---
+        function normalizeAllExistingPhones() {
+            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép chuẩn hóa SĐT!', 'error');
+            let fixedCount = 0;
+            state.students.forEach(st => {
+                const newP = normalizePhoneField(st.phone);
+                const newPP = normalizePhoneField(st.parentPhone);
+                if (newP !== (st.phone || '')) { st.phone = newP; fixedCount++; }
+                if (newPP !== (st.parentPhone || '')) { st.parentPhone = newPP; fixedCount++; }
+            });
+            saveData();
+            renderStudentsTable();
+            renderCheckinList();
+            showToast(fixedCount > 0 ? `Đã tự động chuẩn hóa & thêm số 0 cho ${fixedCount} SĐT!` : 'Tất cả SĐT đã đúng chuẩn có số 0 ở đầu!', 'success');
+        }
+
+        function clearAllStudents() {
+            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép xóa toàn bộ!', 'error');
+            document.getElementById('confirm-clear-modal').classList.remove('hidden');
+        }
+        function closeClearStudentsModal() { document.getElementById('confirm-clear-modal').classList.add('hidden'); }
+        function confirmClearAllStudents() {
+            state.students = [];
+            saveData();
+            populateSelectOptions();
+            renderStudentsTable();
+            renderCheckinList();
+            closeClearStudentsModal();
+            showToast('Đã xóa toàn bộ danh sách học sinh!', 'info');
         }
 
         // --- QUẢN LÝ TÀI KHOẢN (CHỈ ADMIN) ---
@@ -803,13 +1036,13 @@
                 if (state.currentUser.username === orig) state.currentUser = state.users[idx];
                 showToast(`Đã cập nhật tài khoản ${orig}!`, 'success');
             }
-            saveLocalData(); closeUserFormModal(); renderUsersTable(); updateUserHeaderUI();
+            saveData(); closeUserFormModal(); renderUsersTable(); updateUserHeaderUI();
         }
         function deleteUser(username) {
             if (state.currentUser?.role !== 'admin') return;
             if (username === state.currentUser.username) return showToast('Không thể tự xóa tài khoản đang đăng nhập!', 'error');
             state.users = state.users.filter(x => x.username !== username);
-            saveLocalData(); renderUsersTable();
+            saveData(); renderUsersTable();
             showToast(`Đã xóa tài khoản ${username}.`, 'info');
         }
 
@@ -907,7 +1140,7 @@
             const label = reportType === 'Tình hình khác' ? `Khác: ${otherNote}` : reportType;
             const date = document.getElementById('absence-date-input').value || getTodayISO();
             state.absenceReports.unshift({ id: 'abs_' + Date.now(), studentId: st.id, date, sessions: [label], status: 'pending' });
-            saveLocalData(); closeParentAbsenceModal(); handleParentLookup();
+            saveData(); closeParentAbsenceModal(); handleParentLookup();
             showToast(`Đã gửi báo cáo "${label}" ngày ${date}!`, 'success');
             if (!st.parentPinChanged) {
                 showToast('Vui lòng đổi mã PIN mặc định (1234) để bảo mật!', 'info');
@@ -937,7 +1170,7 @@
             if (newPin.length < 4) return showToast('Mã PIN mới phải từ 4–6 chữ số!', 'error');
             st.parentPin = newPin;
             st.parentPinChanged = true;
-            saveLocalData(); closeChangePinModal();
+            saveData(); closeChangePinModal();
             showToast('Đã đổi mã PIN Phụ huynh thành công!', 'success');
         }
 
@@ -1115,7 +1348,7 @@
                 if (role === 'admin' || role === 'moderator') {
                     const reqType = role === 'moderator' ? 'mod_wants_delete' : 'admin_wants_delete';
                     existing.forEach(l => l.deleteRequest = reqType);
-                    saveLocalData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
+                    saveData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
                     return showToast(`Đã gửi yêu cầu xóa lỗi "${note}" chờ Staff phê duyệt!`, 'info');
                 }
                 const target = existing[0];
@@ -1123,11 +1356,11 @@
                 if (target.createdByUsername === state.currentUser.username && withinOneHour) {
                     const removeIds = new Set(existing.map(l => l.id));
                     state.faultLogs = state.faultLogs.filter(l => !removeIds.has(l.id));
-                    saveLocalData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
+                    saveData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
                     return showToast(`Đã hủy lỗi "${note}".`, 'info');
                 }
                 target.deleteRequest = 'staff_wants_delete';
-                saveLocalData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
+                saveData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
                 return showToast('Đã gửi yêu cầu xin Admin duyệt xóa lỗi này.', 'info');
             }
             const needConfirm = state.currentUser.role !== 'staff';
@@ -1143,7 +1376,7 @@
                 status: needConfirm ? 'pending_staff_confirm' : 'confirmed',
                 deleteRequest: null
             });
-            saveLocalData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
+            saveData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
             showToast(needConfirm ? `Đã ghi nhận "${note}" (Chờ Staff trực xác nhận).` : `Đã ghi nhận lỗi "${note}"!`, 'success');
         }
 
@@ -1178,7 +1411,7 @@
                 status: needConfirm ? 'pending_staff_confirm' : 'confirmed',
                 deleteRequest: null
             });
-            saveLocalData(); closeFaultModal(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
+            saveData(); closeFaultModal(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
             showToast(needConfirm ? 'Đã ghi nhận lỗi (Chờ Staff trực xác nhận).' : 'Đã phê duyệt lỗi thành công!', 'success');
         }
 
@@ -1212,36 +1445,36 @@
             const log = state.faultLogs.find(l => l.id === logId);
             if (!log) return;
             log.status = 'confirmed';
-            saveLocalData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
+            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
             showToast('Staff trực đã xác nhận lỗi!', 'success');
         }
         function rejectNewLogByStaff(logId) {
             state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
-            saveLocalData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
+            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
             showToast('Đã từ chối (không xác nhận) lỗi này.', 'info');
         }
         function rejectDeleteRequest(logId) {
             const log = state.faultLogs.find(l => l.id === logId);
             if (!log) return;
             log.deleteRequest = null;
-            saveLocalData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
+            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
             showToast('Đã từ chối yêu cầu xóa lỗi (giữ nguyên lỗi).', 'info');
         }
         function deleteFaultLog(logId) {
             state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
-            saveLocalData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
+            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
             showToast('Đã xóa lỗi (trong thời hạn 1 tiếng)!', 'info');
         }
         function requestDeleteLog(logId, reqType) {
             const log = state.faultLogs.find(l => l.id === logId);
             if (!log) return;
             log.deleteRequest = reqType;
-            saveLocalData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
+            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
             showToast((reqType === 'admin_wants_delete' || reqType === 'mod_wants_delete') ? 'Đã gửi yêu cầu chờ Staff đồng ý xóa.' : 'Đã gửi yêu cầu chờ Admin duyệt xóa.', 'info');
         }
         function approveDeleteLog(logId) {
             state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
-            saveLocalData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
+            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
             showToast('Đã đồng ý xóa lỗi!', 'success');
         }
 
@@ -1366,12 +1599,12 @@
                 state.students.push(item);
                 showToast('Đã thêm học sinh mới!', 'success');
             }
-            saveLocalData(); populateSelectOptions(); closeStudentFormModal(); renderStudentsTable(); renderCheckinList();
+            saveData(); populateSelectOptions(); closeStudentFormModal(); renderStudentsTable(); renderCheckinList();
         }
         function deleteStudent(id) {
             if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép xóa học sinh!', 'error');
             state.students = state.students.filter(s => s.id !== id);
-            saveLocalData(); populateSelectOptions(); renderStudentsTable(); renderCheckinList();
+            saveData(); populateSelectOptions(); renderStudentsTable(); renderCheckinList();
             showToast('Đã xóa học sinh khỏi danh sách.', 'info');
         }
 
@@ -1469,7 +1702,7 @@
             const mode = document.querySelector('input[name="import-mode"]:checked')?.value || 'replace';
             const newItems = state.parsedExcelRows.map((row, i) => ({ id: 'st_imp_' + Date.now() + '_' + i, ...row }));
             state.students = mode === 'replace' ? newItems : [...state.students, ...newItems];
-            saveLocalData(); populateSelectOptions(); closeExcelImportModal(); renderStudentsTable(); renderCheckinList();
+            saveData(); populateSelectOptions(); closeExcelImportModal(); renderStudentsTable(); renderCheckinList();
             showToast(`Đã lưu ${newItems.length} học sinh!`, 'success');
         }
         function exportRowsToXLSX(rows, filename) {
@@ -1492,7 +1725,6 @@
         }
 
         window.onload = function () {
-            loadLocalData();
             document.getElementById('checkin-date').value = getTodayISO();
             populateSelectOptions();
             updateUserHeaderUI();
