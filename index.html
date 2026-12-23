@@ -175,6 +175,7 @@
                             <option value="EXTRA">Có lịch học thêm tối</option>
                             <option value="IN_DORM">Ở KTX (không học thêm)</option>
                             <option value="FAULT">Có lỗi hôm nay</option>
+                            <option value="ABSENCE">Có PH xin phép hôm nay</option>
                         </select>
                     </div>
                     <div class="col-span-2 sm:col-span-1">
@@ -1307,9 +1308,11 @@
                 if (classF !== 'ALL' && st.className !== classF) return false;
                 const hasExtraTonight = Array.isArray(st.extraClassDays) && st.extraClassDays.includes(dayOfWeek);
                 const hasFaultToday = state.faultLogs.some(l => l.studentId === st.id && l.date === date);
+                const hasAbsenceToday = state.absenceReports.some(a => a.studentId === st.id && a.date === date);
                 if (extraF === 'EXTRA' && !hasExtraTonight) return false;
                 if (extraF === 'IN_DORM' && hasExtraTonight) return false;
                 if (extraF === 'FAULT' && !hasFaultToday) return false;
+                if (extraF === 'ABSENCE' && !hasAbsenceToday) return false;
                 if (q && !`${st.name} ${st.className} ${st.room} ${st.phone || ''} ${st.parentPhone || ''} ${st.extraNote || ''}`.toLowerCase().includes(q)) return false;
                 return true;
             });
