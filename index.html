@@ -4,124 +4,72 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hệ Thống Quản Lí KTX CHT</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- SheetJS để đọc/xuất trực tiếp file Excel (.xlsx, .xls, .csv) -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-    <!-- Font Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f1f5f9;
-        }
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .tab-active {
-            background-color: #2563eb;
-            color: #ffffff;
-            box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.35);
-        }
+        .tab-active { background-color: #2563eb; color: #ffffff; box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.35); }
     </style>
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col">
 
-    <!-- THÔNG BÁO TOAST -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
-    <!-- HEADER CHÍNH -->
     <header class="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white shadow-lg sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-xl shadow-inner">
-                    🏫
-                </div>
+                <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-xl shadow-inner">🏫</div>
                 <div>
                     <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">QUẢN LÍ KTX CHT</h1>
-                    <p id="current-user-subtitle" class="text-[11px] sm:text-xs text-blue-100 font-medium">
-                        Cổng tra cứu Phụ huynh & Giám thị
-                    </p>
+                    <p id="current-user-subtitle" class="text-[11px] sm:text-xs text-blue-100 font-medium">Cổng tra cứu Phụ huynh & Giám thị</p>
                 </div>
             </div>
-
             <div class="flex items-center gap-2">
                 <span id="online-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">
                     <span id="online-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
                     <span id="online-text">Đang kết nối...</span>
                 </span>
-                <button id="btn-auth-toggle" type="button" onclick="openLoginModal()" class="px-3.5 py-2 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs shadow-sm transition">
-                    🔐 Giám thị / Quản trị
-                </button>
-                <button id="btn-change-my-pw" type="button" onclick="openChangeMyPasswordModal()" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition">
-                    🔑 Đổi mật khẩu
-                </button>
-                <button id="btn-logout" type="button" onclick="logoutUser()" class="hidden px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shadow-sm transition">
-                    🚪 Đăng xuất
-                </button>
+                <button id="btn-auth-toggle" type="button" onclick="openLoginModal()" class="px-3.5 py-2 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs shadow-sm transition">🔐 Giám thị / Quản trị</button>
+                <button id="btn-change-my-pw" type="button" onclick="openChangeMyPasswordModal()" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition">🔑 Đổi mật khẩu</button>
+                <button id="btn-logout" type="button" onclick="logoutUser()" class="hidden px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shadow-sm transition">🚪 Đăng xuất</button>
             </div>
         </div>
     </header>
 
-    <!-- NỘI DUNG CHÍNH -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5">
-
-        <!-- THANH CHUYỂN TAB -->
         <div id="staff-nav-tabs" class="hidden bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-wrap gap-1.5">
-            <button type="button" onclick="switchTab('checkin')" id="tab-btn-checkin" class="tab-active flex-1 min-w-[115px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
-                📋 Điểm danh & Lỗi
-            </button>
-            <button type="button" onclick="switchTab('approvals')" id="tab-btn-approvals" class="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
-                🔔 Cần phê duyệt <span id="approvals-badge" class="hidden px-1.5 py-0.5 bg-rose-600 text-white rounded-full text-[10px] font-extrabold">0</span>
-            </button>
-            <button type="button" onclick="switchTab('summary')" id="tab-btn-summary" class="flex-1 min-w-[115px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
-                📊 Tổng hợp Báo cáo
-            </button>
-            <button type="button" onclick="switchTab('students')" id="tab-btn-students" class="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
-                🎓 Dữ liệu Học sinh
-            </button>
-            <button type="button" onclick="switchTab('users')" id="tab-btn-users" class="hidden flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">
-                👑 Quản lý Tài khoản
-            </button>
+            <button type="button" onclick="switchTab('checkin')" id="tab-btn-checkin" class="tab-active flex-1 min-w-[115px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">📋 Điểm danh & Lỗi</button>
+            <button type="button" onclick="switchTab('approvals')" id="tab-btn-approvals" class="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">🔔 Cần phê duyệt <span id="approvals-badge" class="hidden px-1.5 py-0.5 bg-rose-600 text-white rounded-full text-[10px] font-extrabold">0</span></button>
+            <button type="button" onclick="switchTab('summary')" id="tab-btn-summary" class="flex-1 min-w-[115px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">📊 Tổng hợp Báo cáo</button>
+            <button type="button" onclick="switchTab('students')" id="tab-btn-students" class="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">🎓 Dữ liệu Học sinh</button>
+            <button type="button" onclick="switchTab('users')" id="tab-btn-users" class="hidden flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-1.5">👑 Quản lý Tài khoản</button>
         </div>
 
-        <!-- ======================= 1. CỔNG TRA CỨU PHỤ HUYNH ======================= -->
         <section id="view-parent" class="space-y-5">
-            <!-- Thanh chuyển tab giao diện ngoài -->
             <div class="max-w-2xl mx-auto bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 flex gap-1.5">
-                <button type="button" onclick="switchPublicTab('parent')" id="pub-tab-parent" class="tab-active flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition">
-                    👨‍👩‍👧 Phụ huynh xem tình hình
-                </button>
-                <button type="button" onclick="switchPublicTab('staff')" id="pub-tab-staff" class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
-                    🔐 Đăng nhập Quản trị / Giám thị
-                </button>
+                <button type="button" onclick="switchPublicTab('parent')" id="pub-tab-parent" class="tab-active flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition">👨‍👩‍👧 Phụ huynh xem tình hình</button>
+                <button type="button" onclick="switchPublicTab('staff')" id="pub-tab-staff" class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition">🔐 Đăng nhập Quản trị / Giám thị</button>
             </div>
 
-            <!-- Tab mặc định: Phụ huynh -->
             <div id="public-view-parent" class="space-y-5">
                 <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/80 max-w-2xl mx-auto text-center space-y-4">
-                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 text-2xl mx-auto">
-                        👨‍👩‍👧
-                    </div>
-                    <div>
-                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">Tra cứu KTX dành cho Phụ huynh</h2>
-                    </div>
-
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 text-2xl mx-auto">👨‍👩‍👧</div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800">Tra cứu KTX dành cho Phụ huynh</h2>
                     <form onsubmit="handleParentLookup(event)" class="flex flex-col sm:flex-row gap-2.5 max-w-md mx-auto pt-2">
                         <input id="parent-phone-input" type="tel" placeholder="SĐT phụ huynh" class="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none text-sm font-semibold text-center sm:text-left">
-                        <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-sm transition">
-                            🔍 Tra cứu
-                        </button>
+                        <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-sm transition">🔍 Tra cứu</button>
                     </form>
                 </div>
-                <!-- Danh sách thẻ học sinh -->
                 <div id="parent-result-area" class="max-w-3xl mx-auto space-y-4"></div>
             </div>
 
-            <!-- Tab đăng nhập Admin / Moderator / Staff -->
             <div id="public-view-staff" class="hidden max-w-md mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-4">
                 <div class="text-center">
                     <h2 class="text-xl font-extrabold text-slate-800">🔐 Đăng nhập Admin / Moderator / Staff</h2>
@@ -129,21 +77,18 @@
                 </div>
                 <form onsubmit="handleLoginSubmit(event, 'public')" class="space-y-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Tài khoản (User account)</label>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Tài khoản</label>
                         <input id="pub-login-username" type="text" required placeholder="Nhập tài khoản..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu (Password)</label>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu</label>
                         <input id="pub-login-password" type="password" required placeholder="Nhập mật khẩu..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
                     </div>
-                    <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-sm transition">
-                        Đăng nhập hệ thống
-                    </button>
+                    <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-sm transition">Đăng nhập hệ thống</button>
                 </form>
             </div>
         </section>
 
-        <!-- ======================= 2. TAB ĐIỂM DANH & LỖI ======================= -->
         <section id="view-checkin" class="hidden space-y-4">
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -154,89 +99,48 @@
                         <span class="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg">Học thêm tối: <b id="stat-extra">0</b></span>
                     </div>
                 </div>
-
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Ngày điểm danh</label>
-                        <input id="checkin-date" type="date" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Phòng KTX</label>
-                        <select id="checkin-room-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"></select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Lớp</label>
-                        <select id="checkin-class-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"></select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
-                        <select id="checkin-extra-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
-                            <option value="ALL">Tất cả học sinh</option>
-                            <option value="EXTRA">Có lịch học thêm tối</option>
-                            <option value="IN_DORM">Ở KTX (không học thêm)</option>
-                            <option value="FAULT">Có lỗi hôm nay</option>
-                            <option value="ABSENCE">Có PH xin phép hôm nay</option>
-                        </select>
-                    </div>
-                    <div class="col-span-2 sm:col-span-1">
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Tìm nhanh</label>
-                        <input id="checkin-search" type="text" oninput="renderCheckinList()" placeholder="Tên, lớp, phòng, SĐT..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
-                    </div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Ngày điểm danh</label><input id="checkin-date" type="date" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Phòng KTX</label><select id="checkin-room-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"></select></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Lớp</label><select id="checkin-class-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"></select></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label><select id="checkin-extra-filter" onchange="renderCheckinList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white"><option value="ALL">Tất cả học sinh</option><option value="EXTRA">Có lịch học thêm tối</option><option value="IN_DORM">Ở KTX (không học thêm)</option><option value="FAULT">Có lỗi hôm nay</option><option value="ABSENCE">Có PH xin phép hôm nay</option></select></div>
+                    <div class="col-span-2 sm:col-span-1"><label class="block text-[11px] font-bold text-slate-500 mb-1">Tìm nhanh</label><input id="checkin-search" type="text" oninput="renderCheckinList()" placeholder="Tên, lớp, phòng, SĐT..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></div>
                 </div>
             </div>
-
             <div id="checkin-cards-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
         </section>
 
-        <!-- ======================= 2B. TAB CẦN PHÊ DUYỆT ======================= -->
         <section id="view-approvals" class="hidden space-y-4">
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-800">🔔 Danh sách Cần phê duyệt</h2>
-                <p id="approvals-subtitle" class="text-xs text-slate-500 mt-0.5">Các yêu cầu xác nhận lỗi mới hoặc yêu cầu xóa lỗi đang chờ duyệt chéo.</p>
+                <p id="approvals-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
             </div>
             <div id="approvals-list-container" class="space-y-3"></div>
         </section>
 
-        <!-- ======================= 3. TAB TỔNG HỢP BÁO CÁO ======================= -->
         <section id="view-summary" class="hidden space-y-4">
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base sm:text-lg font-extrabold text-slate-800">Tổng hợp Vi phạm / Báo cáo KTX</h2>
-                        <p class="text-xs text-slate-500">Chọn khoảng thời gian để xem và trích xuất báo cáo tuần, tháng, học kì.</p>
+                        <p class="text-xs text-slate-500">Chọn khoảng thời gian để xem và trích xuất báo cáo.</p>
                     </div>
-                    <button type="button" onclick="exportLogsExcel()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                        📥 Xuất Excel Báo cáo (.xlsx)
-                    </button>
+                    <button type="button" onclick="exportLogsExcel()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">📥 Xuất Excel Báo cáo (.xlsx)</button>
                 </div>
                 <div class="flex flex-wrap items-end gap-2 pt-2 border-t border-slate-100">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Từ ngày</label>
-                        <input id="report-from-date" type="date" onchange="renderSummaryTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Đến ngày</label>
-                        <input id="report-to-date" type="date" onchange="renderSummaryTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold">
-                    </div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Từ ngày</label><input id="report-from-date" type="date" onchange="renderSummaryTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold"></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 mb-1">Đến ngày</label><input id="report-to-date" type="date" onchange="renderSummaryTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold"></div>
                     <button type="button" onclick="setReportRange('week')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700">Tuần này</button>
                     <button type="button" onclick="setReportRange('month')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700">Tháng này</button>
                     <button type="button" onclick="setReportRange('semester')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700">Học kì (4 tháng)</button>
                     <button type="button" onclick="setReportRange('all')" class="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 rounded-xl text-xs font-bold text-blue-700">Tất cả</button>
                 </div>
             </div>
-
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs sm:text-sm">
                         <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                            <tr>
-                                <th class="p-3">Ngày</th>
-                                <th class="p-3">Học sinh</th>
-                                <th class="p-3">Lớp / Phòng</th>
-                                <th class="p-3">Nội dung lỗi</th>
-                                <th class="p-3">Người ghi nhận & Trạng thái</th>
-                                <th class="p-3 text-right">Thao tác</th>
-                            </tr>
+                            <tr><th class="p-3">Ngày</th><th class="p-3">Học sinh</th><th class="p-3">Lớp / Phòng</th><th class="p-3">Nội dung lỗi</th><th class="p-3">Người ghi nhận & Trạng thái</th><th class="p-3 text-right">Thao tác</th></tr>
                         </thead>
                         <tbody id="summary-table-body" class="divide-y divide-slate-100"></tbody>
                     </table>
@@ -244,51 +148,30 @@
             </div>
         </section>
 
-        <!-- ======================= 4. TAB DỮ LIỆU HỌC SINH (6 CỘT) ======================= -->
         <section id="view-students" class="hidden space-y-4">
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 class="text-base sm:text-lg font-extrabold text-slate-800">Danh sách Học sinh KTX (Chuẩn 6 cột)</h2>
-                        <p class="text-xs text-slate-500">Họ tên • Lớp • Phòng KTX • SĐT HS • SĐT PH • Lịch học thêm tối (về 22h)</p>
+                        <p class="text-xs text-slate-500">Họ tên • Lớp • Phòng KTX • SĐT HS • SĐT PH • Lịch học thêm tối</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button type="button" id="btn-students-add" onclick="openAddStudentModal()" class="hidden px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                            ➕ Thêm học sinh
-                        </button>
-                        <button type="button" id="btn-students-import" onclick="openExcelImportModal()" class="hidden px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                            📤 Nhập Excel (6 cột)
-                        </button>
-                        <button type="button" id="btn-fix-phones" onclick="normalizeAllExistingPhones()" class="hidden px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                            📱 Chuẩn hóa SĐT (thêm 0)
-                        </button>
-                        <button type="button" id="btn-clear-all-students" onclick="clearAllStudents()" class="hidden px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                            🗑️ Xóa toàn bộ HS
-                        </button>
-                        <button type="button" onclick="exportStudentsExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                            📥 Xuất Excel 6 cột
-                        </button>
+                        <button type="button" id="btn-students-add" onclick="openAddStudentModal()" class="hidden px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold">➕ Thêm học sinh</button>
+                        <button type="button" id="btn-students-import" onclick="openExcelImportModal()" class="hidden px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold">📤 Nhập Excel (6 cột)</button>
+                        <button type="button" id="btn-fix-phones" onclick="normalizeAllExistingPhones()" class="hidden px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold">📱 Chuẩn hóa SĐT</button>
+                        <button type="button" id="btn-clear-all-students" onclick="clearAllStudents()" class="hidden px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold">🗑️ Xóa toàn bộ HS</button>
+                        <button type="button" onclick="exportStudentsExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">📥 Xuất Excel 6 cột</button>
                     </div>
                 </div>
                 <div class="pt-2 border-t border-slate-100">
-                    <input id="students-search" type="text" oninput="renderStudentsTable()" placeholder="🔍 Tìm nhanh theo tên, lớp, phòng, SĐT học sinh hoặc SĐT phụ huynh..." class="w-full sm:max-w-md px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:border-blue-500 outline-none">
+                    <input id="students-search" type="text" oninput="renderStudentsTable()" placeholder="🔍 Tìm nhanh theo tên, lớp, phòng, SĐT..." class="w-full sm:max-w-md px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:border-blue-500 outline-none">
                 </div>
             </div>
-
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs sm:text-sm">
                         <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                            <tr>
-                                <th class="p-3">#</th>
-                                <th class="p-3">1. Họ và tên</th>
-                                <th class="p-3">2. Lớp</th>
-                                <th class="p-3">3. Phòng KTX</th>
-                                <th class="p-3">4. SĐT Học sinh</th>
-                                <th class="p-3">5. SĐT Phụ huynh</th>
-                                <th class="p-3">6. Lịch học thêm tối</th>
-                                <th class="p-3 text-right">Thao tác</th>
-                            </tr>
+                            <tr><th class="p-3">#</th><th class="p-3">1. Họ và tên</th><th class="p-3">2. Lớp</th><th class="p-3">3. Phòng KTX</th><th class="p-3">4. SĐT Học sinh</th><th class="p-3">5. SĐT Phụ huynh</th><th class="p-3">6. Lịch học thêm tối</th><th class="p-3 text-right">Thao tác</th></tr>
                         </thead>
                         <tbody id="students-table-body" class="divide-y divide-slate-100"></tbody>
                     </table>
@@ -296,29 +179,16 @@
             </div>
         </section>
 
-        <!-- ======================= 5. TAB QUẢN LÝ TÀI KHOẢN (CHỈ ADMIN) ======================= -->
         <section id="view-users" class="hidden space-y-4">
             <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-base sm:text-lg font-extrabold text-slate-800">Phân cấp Tài khoản (Admin / Moderator / Giám thị)</h2>
-                    <p class="text-xs text-slate-500">Chỉ <b>Admin</b> mới có quyền tạo, chỉnh sửa phân cấp và đặt lại mật khẩu cho các tài khoản khác.</p>
-                </div>
-                <button type="button" onclick="openAddUserModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                    ➕ Thêm Tài khoản mới
-                </button>
+                <div><h2 class="text-base sm:text-lg font-extrabold text-slate-800">Phân cấp Tài khoản</h2></div>
+                <button type="button" onclick="openAddUserModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold">➕ Thêm Tài khoản mới</button>
             </div>
-
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs sm:text-sm">
                         <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                            <tr>
-                                <th class="p-3">Tên đăng nhập</th>
-                                <th class="p-3">Họ và tên</th>
-                                <th class="p-3">Cấp bậc (Role)</th>
-                                <th class="p-3">Thứ trực / Quyền lỗi</th>
-                                <th class="p-3 text-right">Thao tác</th>
-                            </tr>
+                            <tr><th class="p-3">Tên đăng nhập</th><th class="p-3">Họ và tên</th><th class="p-3">Cấp bậc</th><th class="p-3">Thứ trực</th><th class="p-3 text-right">Thao tác</th></tr>
                         </thead>
                         <tbody id="users-table-body" class="divide-y divide-slate-100"></tbody>
                     </table>
@@ -327,355 +197,60 @@
         </section>
     </main>
 
-    <footer class="py-4 text-center text-[11px] text-slate-400">
-        Hệ Thống Quản Lí KTX CHT • Phân cấp 3 tầng: Admin / Moderator / Giám thị trực
-    </footer>
-
-    <!-- ======================= MODAL ĐĂNG NHẬP ======================= -->
-    <div id="login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <!-- Modals giữ nguyên cấu trúc từ index_2.html -->
+    <div id="change-my-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-lg font-extrabold text-slate-800">🔐 Đăng nhập Hệ thống</h3>
-                <button type="button" onclick="closeLoginModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
-            </div>
-
-            <form onsubmit="handleLoginSubmit(event)" class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Tên đăng nhập</label>
-                    <input id="login-username" type="text" required placeholder="admin, mod hoặc staff_t2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu</label>
-                    <input id="login-password" type="password" required placeholder="Nhập mật khẩu..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
-                </div>
-                <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-sm transition">
-                    Đăng nhập ngay
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- ======================= MODAL ĐỔI MẬT KHẨU CÁ NHÂN (ADMIN / MOD / STAFF) ======================= -->
-    <div id="change-my-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-lg font-extrabold text-amber-700">🔑 Đổi mật khẩu cá nhân</h3>
-                <button type="button" onclick="closeChangeMyPasswordModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
-            </div>
+            <div class="flex items-center justify-between"><h3 class="text-lg font-extrabold text-amber-700">🔑 Đổi mật khẩu cá nhân</h3><button type="button" onclick="closeChangeMyPasswordModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 font-bold">✕</button></div>
             <form onsubmit="handleSaveMyPassword(event)" class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu hiện tại *</label>
-                    <input id="my-old-pw" type="password" required placeholder="Nhập mật khẩu cũ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-amber-500 outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu mới *</label>
-                    <input id="my-new-pw" type="password" minlength="4" required placeholder="Tối thiểu 4 ký tự..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-amber-500 outline-none">
-                </div>
-                <div class="flex justify-end gap-2 pt-1">
-                    <button type="button" onclick="closeChangeMyPasswordModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Hủy</button>
-                    <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-sm">Lưu mật khẩu</button>
-                </div>
+                <input id="my-old-pw" type="password" required placeholder="Mật khẩu hiện tại..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                <input id="my-new-pw" type="password" minlength="4" required placeholder="Mật khẩu mới..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                <div class="flex justify-end gap-2"><button type="button" onclick="closeChangeMyPasswordModal()" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold">Hủy</button><button type="submit" class="px-5 py-2 bg-amber-600 text-white rounded-xl text-xs font-bold">Lưu</button></div>
             </form>
         </div>
     </div>
 
-    <!-- ======================= MODAL XÁC NHẬN XÓA TOÀN BỘ HỌC SINH ======================= -->
-    <div id="confirm-clear-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="confirm-clear-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
             <h3 class="text-lg font-extrabold text-rose-600">🗑️ Xóa toàn bộ học sinh?</h3>
-            <p class="text-xs text-slate-600">Hành động này sẽ xóa sạch danh sách học sinh hiện tại để anh nhập danh sách Excel mới. Dữ liệu sẽ đồng bộ sang tất cả các máy khác.</p>
-            <div class="flex justify-end gap-2 pt-1">
-                <button type="button" onclick="closeClearStudentsModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Hủy</button>
-                <button type="button" onclick="confirmClearAllStudents()" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm">Xóa toàn bộ</button>
-            </div>
+            <div class="flex justify-end gap-2"><button type="button" onclick="closeClearStudentsModal()" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold">Hủy</button><button type="button" onclick="confirmClearAllStudents()" class="px-5 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold">Xóa toàn bộ</button></div>
         </div>
     </div>
 
-    <!-- ======================= MODAL THÊM / SỬA TÀI KHOẢN (ADMIN) ======================= -->
-    <div id="user-form-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="fault-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 id="user-form-title" class="text-lg font-extrabold text-slate-800">Thêm Tài khoản mới</h3>
-                <button type="button" onclick="closeUserFormModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
-            </div>
-
-            <form onsubmit="handleSaveUserForm(event)" class="space-y-3">
-                <input id="edit-user-original-username" type="hidden">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Tên đăng nhập (viết liền không dấu) *</label>
-                    <input id="edit-user-username" type="text" required placeholder="VD: staff_t2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Họ và tên hiển thị *</label>
-                    <input id="edit-user-fullname" type="text" required placeholder="VD: Nhóm Staff Thứ 2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu *</label>
-                        <input id="edit-user-password" type="text" required placeholder="VD: 123456" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Cấp bậc (Role) *</label>
-                        <select id="edit-user-role" onchange="toggleDutyDaysBox()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:border-blue-500 outline-none font-bold">
-                            <option value="staff">👮 Giám thị (Staff)</option>
-                            <option value="moderator">🛡️ Moderator (Quản lý)</option>
-                            <option value="admin">👑 Admin (Toàn quyền)</option>
-                        </select>
-                    </div>
-                </div>
-                <div id="user-duty-days-box">
-                    <label class="block text-xs font-bold text-indigo-700 mb-1.5">Phân công thứ trực (chỉ áp dụng cho Giám thị)</label>
-                    <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="1" class="user-duty-cb accent-indigo-600"> T2</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="2" class="user-duty-cb accent-indigo-600"> T3</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="3" class="user-duty-cb accent-indigo-600"> T4</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="4" class="user-duty-cb accent-indigo-600"> T5</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="5" class="user-duty-cb accent-indigo-600"> T6</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="6" class="user-duty-cb accent-indigo-600"> T7</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="0" class="user-duty-cb accent-indigo-600"> CN</label>
-                    </div>
-                </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeUserFormModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Hủy</button>
-                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm">Lưu tài khoản</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ======================= MODAL THÊM / SỬA HỌC SINH ======================= -->
-    <div id="student-form-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4 my-auto">
-            <div class="flex items-center justify-between">
-                <h3 id="student-form-title" class="text-lg font-extrabold text-slate-800">Thêm Học sinh mới</h3>
-                <button type="button" onclick="closeStudentFormModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
-            </div>
-
-            <form onsubmit="handleSaveStudentForm(event)" class="space-y-3">
-                <input id="edit-student-id" type="hidden">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">1. Họ và tên học sinh *</label>
-                    <input id="edit-student-name" type="text" required placeholder="VD: Nguyễn Văn An" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">2. Lớp *</label>
-                        <input id="edit-student-class" list="class-datalist" required placeholder="VD: 10Sử" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:border-blue-500 outline-none">
-                        <datalist id="class-datalist"></datalist>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">3. Phòng KTX *</label>
-                        <input id="edit-student-room" list="room-datalist" required placeholder="VD: K1.202" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:border-blue-500 outline-none">
-                        <datalist id="room-datalist"></datalist>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">4. SĐT Học sinh</label>
-                        <input id="edit-student-phone" type="tel" placeholder="Tự thêm 0 nếu thiếu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">5. SĐT Phụ huynh *</label>
-                        <input id="edit-student-parent-phone" type="tel" required placeholder="Tự thêm 0 nếu thiếu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-indigo-700 mb-1.5">6. Lịch học thêm buổi tối (có mặt KTX lúc 22h00)</label>
-                    <div id="extra-days-checkboxes" class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="1" class="extra-day-cb accent-indigo-600"> T2</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="2" class="extra-day-cb accent-indigo-600"> T3</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="3" class="extra-day-cb accent-indigo-600"> T4</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="4" class="extra-day-cb accent-indigo-600"> T5</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="5" class="extra-day-cb accent-indigo-600"> T6</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="6" class="extra-day-cb accent-indigo-600"> T7</label>
-                        <label class="flex items-center justify-center gap-1 p-2 rounded-xl border border-slate-200 hover:bg-indigo-50 cursor-pointer text-xs font-bold"><input type="checkbox" value="0" class="extra-day-cb accent-indigo-600"> CN</label>
-                    </div>
-                </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeStudentFormModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Hủy</button>
-                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm">Lưu thông tin</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ======================= MODAL GHI NHẬN LỖI KHÁC ======================= -->
-    <div id="fault-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-lg font-extrabold text-rose-600">⚠️ Phê duyệt / Ghi nhận lỗi</h3>
-                <button type="button" onclick="closeFaultModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
-            </div>
-            <p id="fault-student-info" class="text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></p>
+            <div class="flex items-center justify-between"><h3 class="text-lg font-extrabold text-rose-600">⚠️ Ghi nhận lỗi</h3><button type="button" onclick="closeFaultModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 font-bold">✕</button></div>
+            <p id="fault-student-info" class="text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border"></p>
             <form onsubmit="handleSaveFault(event)" class="space-y-3">
                 <input id="fault-student-id" type="hidden">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Chọn nhanh lỗi thường gặp</label>
-                    <select onchange="if(this.value) document.getElementById('fault-note-input').value = this.value" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                        <option value="">-- Chọn hoặc tự nhập bên dưới --</option>
-                        <option value="Đi học thêm về muộn sau 22h00">Đi học thêm về muộn sau 22h00</option>
-                        <option value="Không có mặt tại KTX lúc 22h00">Không có mặt tại KTX lúc 22h00</option>
-                        <option value="Vắng mặt buổi tối không phép (không có lịch học thêm)">Vắng mặt buổi tối không phép (không có lịch học thêm)</option>
-                        <option value="Phòng ở chưa vệ sinh gọn gàng">Phòng ở chưa vệ sinh gọn gàng</option>
-                        <option value="Gây mất trật tự giờ tự học">Gây mất trật tự giờ tự học</option>
-                        <option value="Sử dụng điện thoại sai quy định">Sử dụng điện thoại sai quy định</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Nội dung chi tiết lỗi *</label>
-                    <textarea id="fault-note-input" rows="3" required placeholder="Ghi rõ nội dung lỗi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-rose-500 outline-none"></textarea>
-                </div>
-                <div class="flex justify-end gap-2 pt-1">
-                    <button type="button" onclick="closeFaultModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Hủy</button>
-                    <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-sm">Lưu lỗi</button>
-                </div>
+                <textarea id="fault-note-input" rows="3" required placeholder="Ghi rõ nội dung lỗi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+                <div class="flex justify-end gap-2"><button type="button" onclick="closeFaultModal()" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold">Hủy</button><button type="submit" class="px-5 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold">Lưu lỗi</button></div>
             </form>
         </div>
     </div>
 
-    <!-- ======================= MODAL NHẬP & CHUẨN HÓA EXCEL ======================= -->
-    <div id="excel-import-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full p-5 sm:p-6 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 class="text-lg font-extrabold text-indigo-700">📤 Nhập & Chuẩn hóa Danh sách Học sinh (6 cột)</h3>
-                    <p class="text-xs text-slate-500">Tự động thêm số <b>0</b> đầu SĐT bị thiếu • Hỗ trợ gộp ô Phòng KTX • Đọc thẳng file <b>.xlsx</b></p>
-                </div>
-                <button type="button" onclick="closeExcelImportModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
-            </div>
-
-            <div class="bg-indigo-50/80 border-2 border-dashed border-indigo-300 rounded-2xl p-4 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <p class="text-sm font-extrabold text-indigo-900">Cách 1 (Khuyên dùng): Chọn thẳng file Excel (.xlsx / .xls / .csv)</p>
-                        <p class="text-xs text-indigo-700">Chọn file danh sách học sinh KTX từ máy của anh để tự động đọc & chuẩn hóa.</p>
-                    </div>
-                    <label class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer transition">
-                        📂 Chọn file Excel (.xlsx)
-                        <input id="excel-file-input" type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelFileUpload(event)" class="hidden">
-                    </label>
-                </div>
-
-                <div id="excel-mapper-box" class="hidden bg-white rounded-xl p-3 border border-indigo-200 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <label class="text-xs font-bold text-slate-600">Trang tính (Sheet):</label>
-                            <select id="excel-sheet-select" onchange="loadSelectedExcelSheet()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white"></select>
-                        </div>
-                        <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
-                            <input id="excel-fill-merged-room" type="checkbox" checked onchange="reparseExcelWorkbookRows()" class="accent-indigo-600">
-                            Tự điền Phòng cho các ô gộp (merged cells)
-                        </label>
-                    </div>
-
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
-                        <div><label class="block font-bold text-slate-600 mb-1">1. Họ tên *</label><select id="map-col-name" onchange="reparseExcelWorkbookRows()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white"></select></div>
-                        <div><label class="block font-bold text-slate-600 mb-1">2. Lớp</label><select id="map-col-class" onchange="reparseExcelWorkbookRows()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white"></select></div>
-                        <div><label class="block font-bold text-slate-600 mb-1">3. Phòng KTX</label><select id="map-col-room" onchange="reparseExcelWorkbookRows()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white"></select></div>
-                        <div><label class="block font-bold text-slate-600 mb-1">4. SĐT Học sinh</label><select id="map-col-phone" onchange="reparseExcelWorkbookRows()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white"></select></div>
-                        <div><label class="block font-bold text-slate-600 mb-1">5. SĐT Phụ huynh</label><select id="map-col-parent" onchange="reparseExcelWorkbookRows()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white"></select></div>
-                        <div><label class="block font-bold text-slate-600 mb-1">6. Lịch học thêm tối</label><select id="map-col-extra" onchange="reparseExcelWorkbookRows()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white"></select></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-xs font-extrabold text-slate-700">Cách 2: Dán nhanh từ Excel / Google Sheets (6 cột cách nhau bởi Tab hoặc dấu ;)</p>
-                    <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold">
-                        📄 Tải file mẫu 6 cột (.xlsx)
-                    </button>
-                </div>
-                <textarea id="excel-paste-area" rows="4" oninput="previewExcelPaste()" placeholder="Dán dữ liệu 6 cột: Họ tên | Lớp | Phòng | SĐT HS | SĐT PH | Lịch học thêm tối (VD: T2, T4, T6)" class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono focus:border-indigo-500 outline-none"></textarea>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <p id="excel-preview-summary" class="text-xs font-bold text-slate-600">Chưa có dữ liệu nạp vào.</p>
-                <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
-                    <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="import-mode" value="replace" checked class="accent-indigo-600"> Thay thế toàn bộ</label>
-                    <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="import-mode" value="append" class="accent-indigo-600"> Thêm nối tiếp</label>
-                </div>
-            </div>
-
-            <div id="excel-preview-table-wrap" class="hidden max-h-56 overflow-y-auto border border-slate-200 rounded-xl">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-100 text-slate-600 font-bold sticky top-0">
-                        <tr>
-                            <th class="p-2">#</th><th class="p-2">Họ tên</th><th class="p-2">Lớp</th><th class="p-2">Phòng</th><th class="p-2">SĐT HS</th><th class="p-2">SĐT PH</th><th class="p-2">Học thêm tối</th>
-                        </tr>
-                    </thead>
-                    <tbody id="excel-preview-tbody" class="divide-y divide-slate-100"></tbody>
-                </table>
-            </div>
-
-            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-100">
-                <button id="btn-download-cleaned-preview" type="button" onclick="downloadCleanedPreviewExcel()" class="hidden px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm">
-                    📥 Tải file đã chuẩn hóa (.xlsx)
-                </button>
-                <div class="flex gap-2 ml-auto">
-                    <button type="button" onclick="closeExcelImportModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Đóng</button>
-                    <button type="button" onclick="confirmImportExcelRows()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm">✅ Xác nhận lưu danh sách</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ======================= MODAL BÁO VẮNG PHỤ HUYNH (CÓ PIN) ======================= -->
-    <div id="parent-absence-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="parent-absence-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 id="absence-modal-title" class="text-lg font-extrabold text-blue-700">📝 Báo cáo Phụ huynh (Xác nhận PIN)</h3>
-                <button type="button" onclick="closeParentAbsenceModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
-            </div>
-            <p id="absence-student-info" class="text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></p>
+            <div class="flex items-center justify-between"><h3 id="absence-modal-title" class="text-lg font-extrabold text-blue-700">📝 Báo cáo Phụ huynh</h3><button type="button" onclick="closeParentAbsenceModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 font-bold">✕</button></div>
+            <p id="absence-student-info" class="text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border"></p>
             <form onsubmit="handleSubmitParentAbsence(event)" class="space-y-3">
-                <input id="absence-student-id" type="hidden">
-                <input id="absence-report-type" type="hidden">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Ngày báo *</label>
-                    <input id="absence-date-input" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:border-blue-500 outline-none">
-                </div>
-                <div id="absence-other-note-wrap" class="hidden">
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Nội dung tình hình khác *</label>
-                    <textarea id="absence-other-note" rows="2" placeholder="VD: Cháu bị ốm xin nghỉ ở nhà theo dõi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none"></textarea>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Mã PIN Phụ huynh (mặc định: 1234) *</label>
-                    <input id="absence-pin-input" type="password" inputmode="numeric" required placeholder="Nhập mã PIN xác nhận..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono tracking-widest focus:border-blue-500 outline-none">
-                </div>
-                <div id="absence-first-pin-note" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] font-semibold text-amber-800">
-                    ⚠️ Đây là lần đầu sử dụng mã PIN mặc định (<b>1234</b>). Sau khi gửi, hệ thống sẽ yêu cầu phụ huynh <b>đổi mã PIN mới</b> để học sinh không tự động báo được.
-                </div>
-                <div class="flex justify-end gap-2 pt-1">
-                    <button type="button" onclick="closeParentAbsenceModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Hủy</button>
-                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm">Gửi báo cáo</button>
-                </div>
+                <input id="absence-student-id" type="hidden"><input id="absence-report-type" type="hidden">
+                <input id="absence-date-input" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                <div id="absence-other-note-wrap" class="hidden"><textarea id="absence-other-note" rows="2" placeholder="Nội dung tình hình khác..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea></div>
+                <input id="absence-pin-input" type="password" inputmode="numeric" required placeholder="Mã PIN (mặc định: 1234)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+                <div class="flex justify-end gap-2"><button type="button" onclick="closeParentAbsenceModal()" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold">Hủy</button><button type="submit" class="px-5 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">Gửi</button></div>
             </form>
         </div>
     </div>
 
-    <!-- ======================= MODAL ĐỔI MÃ PIN PHỤ HUYNH ======================= -->
-    <div id="parent-pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="parent-pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-lg font-extrabold text-amber-700">🔑 Đổi mã PIN Phụ huynh</h3>
-                <button type="button" onclick="closeChangePinModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 font-bold">✕</button>
-            </div>
-            <p id="pin-student-info" class="text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></p>
+            <div class="flex items-center justify-between"><h3 class="text-lg font-extrabold text-amber-700">🔑 Đổi mã PIN</h3><button type="button" onclick="closeChangePinModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 font-bold">✕</button></div>
+            <p id="pin-student-info" class="text-xs font-semibold text-slate-600 bg-slate-50 p-2.5 rounded-xl border"></p>
             <form onsubmit="handleChangeParentPin(event)" class="space-y-3">
                 <input id="pin-student-id" type="hidden">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Mã PIN hiện tại (mặc định: 1234) *</label>
-                    <input id="pin-old-input" type="password" inputmode="numeric" required placeholder="Nhập PIN cũ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono tracking-widest focus:border-amber-500 outline-none">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Mã PIN mới (4–6 số) *</label>
-                    <input id="pin-new-input" type="password" inputmode="numeric" minlength="4" maxlength="6" required placeholder="Nhập PIN mới..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono tracking-widest focus:border-amber-500 outline-none">
-                </div>
-                <div class="flex justify-end gap-2 pt-1">
-                    <button type="button" onclick="closeChangePinModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">Hủy</button>
-                    <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-sm">Lưu PIN mới</button>
-                </div>
+                <input id="pin-old-input" type="password" inputmode="numeric" required placeholder="PIN cũ..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+                <input id="pin-new-input" type="password" inputmode="numeric" minlength="4" maxlength="6" required placeholder="PIN mới..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono">
+                <div class="flex justify-end gap-2"><button type="button" onclick="closeChangePinModal()" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold">Hủy</button><button type="submit" class="px-5 py-2 bg-amber-600 text-white rounded-xl text-xs font-bold">Lưu</button></div>
             </form>
         </div>
     </div>
@@ -693,60 +268,54 @@
             { username: 'staff_cn', password: '123456', fullName: 'Nhóm Staff Chủ Nhật', role: 'staff', dutyDays: [0] }
         ];
 
-        const DEFAULT_STUDENTS = [];
-
         const STORAGE_KEY_STUDENTS = 'ktx_cht_students_v4';
         const STORAGE_KEY_LOGS = 'ktx_cht_logs_v4';
         const STORAGE_KEY_USERS = 'ktx_cht_users_v4';
         const STORAGE_KEY_ABSENCES = 'ktx_cht_absences_v4';
+        const STORAGE_KEY_AUDIT = 'ktx_cht_audit_v4';
 
         const state = {
             currentUser: null,
             activeTab: 'checkin',
             users: [...DEFAULT_USERS],
-            students: [...DEFAULT_STUDENTS],
+            students: [],
             faultLogs: [],
             absenceReports: [],
-            parsedExcelRows: [],
-            excelWorkbook: null,
-            excelRawRows: [],
-            excelHeaderRowIdx: 0
+            auditLogs: [],
+            initialSnapshotLoaded: false
         };
 
         function loadLocalData() {
             try {
-                const savedSt = localStorage.getItem(STORAGE_KEY_STUDENTS);
-                const savedLogs = localStorage.getItem(STORAGE_KEY_LOGS);
-                const savedUsers = localStorage.getItem(STORAGE_KEY_USERS);
-                const savedAbs = localStorage.getItem(STORAGE_KEY_ABSENCES);
-                if (savedSt) state.students = JSON.parse(savedSt);
-                if (savedLogs) state.faultLogs = JSON.parse(savedLogs);
-                if (savedUsers) state.users = JSON.parse(savedUsers);
-                if (savedAbs) state.absenceReports = JSON.parse(savedAbs);
-            } catch (e) {
-                console.error('Lỗi đọc dữ liệu cục bộ:', e);
-            }
+                const s = localStorage.getItem(STORAGE_KEY_STUDENTS);
+                const l = localStorage.getItem(STORAGE_KEY_LOGS);
+                const u = localStorage.getItem(STORAGE_KEY_USERS);
+                const a = localStorage.getItem(STORAGE_KEY_ABSENCES);
+                const au = localStorage.getItem(STORAGE_KEY_AUDIT);
+                if (s) state.students = JSON.parse(s);
+                if (l) state.faultLogs = JSON.parse(l);
+                if (u && JSON.parse(u).length > 0) state.users = JSON.parse(u);
+                if (a) state.absenceReports = JSON.parse(a);
+                if (au) state.auditLogs = JSON.parse(au);
+            } catch (e) { console.error(e); }
         }
 
         function saveData() {
             try {
                 localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(state.students));
                 localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(state.faultLogs));
-                localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(state.users));
+                if (Array.isArray(state.users) && state.users.length > 0) {
+                    localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(state.users));
+                }
                 localStorage.setItem(STORAGE_KEY_ABSENCES, JSON.stringify(state.absenceReports));
-            } catch (e) {
-                console.error('Lỗi lưu dữ liệu cục bộ:', e);
-            }
-            if (typeof window.syncAllToCloud === 'function') {
-                window.syncAllToCloud();
-            }
+                localStorage.setItem(STORAGE_KEY_AUDIT, JSON.stringify(state.auditLogs));
+            } catch (e) { console.error(e); }
+            if (typeof window.syncAllToCloud === 'function') window.syncAllToCloud();
         }
 
-        // --- CÁC HÀM TIỆN ÍCH ---
         function normalizeSinglePhone(raw) {
             if (raw === null || raw === undefined) return '';
-            let s = String(raw).trim().replace(/\.0+$/, '');
-            let digits = s.replace(/[^\d]/g, '');
+            let digits = String(raw).trim().replace(/\.0+$/, '').replace(/[^\d]/g, '');
             if (!digits) return '';
             if (digits.startsWith('84') && digits.length === 11) digits = '0' + digits.slice(2);
             else if (digits.length === 9 && /^[35789]/.test(digits)) digits = '0' + digits;
@@ -759,144 +328,107 @@
             return [...new Set(parts)].join(' / ');
         }
 
-        function parseExtraDaysText(raw) {
-            if (!raw) return [];
-            if (Array.isArray(raw)) return raw.map(Number).filter(n => !isNaN(n) && n >= 0 && n <= 6);
-            const s = String(raw).toUpperCase();
-            const days = new Set();
-            if (s.includes('CN') || s.includes('CHỦ NHẬT') || s.includes('CHU NHAT')) days.add(0);
-            if (/(T2|THỨ 2|THU 2|\b2\b)/.test(s)) days.add(1);
-            if (/(T3|THỨ 3|THU 3|\b3\b)/.test(s)) days.add(2);
-            if (/(T4|THỨ 4|THU 4|\b4\b)/.test(s)) days.add(3);
-            if (/(T5|THỨ 5|THU 5|\b5\b)/.test(s)) days.add(4);
-            if (/(T6|THỨ 6|THU 6|\b6\b)/.test(s)) days.add(5);
-            if (/(T7|THỨ 7|THU 7|\b7\b)/.test(s)) days.add(6);
-            return [1, 2, 3, 4, 5, 6, 0].filter(d => days.has(d));
+        function extractPhoneList(raw) {
+            const norm = normalizePhoneField(raw);
+            if (!norm) return [];
+            return norm.split(' / ').map(p => p.replace(/[^\d+]/g, '')).filter(Boolean);
         }
 
-        function formatDaysList(days) {
-            const map = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7', 0: 'CN' };
-            const set = new Set((days || []).map(Number));
-            return [1, 2, 3, 4, 5, 6, 0].filter(d => set.has(d)).map(d => map[d]).join(', ');
+        function buildTelLinksHTML(rawPhone, prefix = 'Gọi') {
+            const phones = extractPhoneList(rawPhone);
+            if (!phones.length) return '<span class="text-slate-400">-</span>';
+            return phones.map((ph, i) => {
+                const label = phones.length > 1 ? `${prefix} ${i + 1}: ${ph}` : `${prefix} ${ph}`;
+                return `<a href="tel:${ph}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-mono text-[11px] font-bold transition">📞 ${label}</a>`;
+            }).join(' ');
         }
 
-        function formatStudentExtraLabel(st) {
-            const daysStr = formatDaysList(st.extraClassDays);
-            if (daysStr && st.extraNote) return `${daysStr} (${st.extraNote})`;
-            return daysStr || st.extraNote || '';
-        }
-
-        function getRoleBadgeHTML(role) {
-            if (role === 'admin') return '<span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-md text-xs font-bold">👑 Admin</span>';
-            if (role === 'moderator') return '<span class="px-2 py-0.5 bg-purple-100 text-purple-800 rounded-md text-xs font-bold">🛡️ Moderator</span>';
-            return '<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-xs font-bold">👮 Giám thị</span>';
+        function appendAuditLog(action, payload = {}) {
+            const actor = state.currentUser
+                ? { username: state.currentUser.username, fullName: state.currentUser.fullName, role: state.currentUser.role }
+                : { username: 'parent', fullName: 'Phụ huynh', role: 'parent' };
+            const entry = {
+                id: 'aud_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                timestamp: new Date().toISOString(),
+                createdAt: Date.now(),
+                action,
+                actor,
+                ...payload
+            };
+            state.auditLogs.unshift(entry);
+            if (state.auditLogs.length > 500) state.auditLogs = state.auditLogs.slice(0, 500);
+            try { localStorage.setItem(STORAGE_KEY_AUDIT, JSON.stringify(state.auditLogs)); } catch (e) {}
+            if (typeof window.syncAuditLogToCloud === 'function') window.syncAuditLogToCloud(entry);
         }
 
         function getTodayISO() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
-
-        function getDayOfWeekFromISO(isoDate) {
-            if (!isoDate) return new Date().getDay();
-            const [y, m, d] = isoDate.split('-').map(Number);
+        function getDayOfWeekFromISO(iso) {
+            if (!iso) return new Date().getDay();
+            const [y, m, d] = iso.split('-').map(Number);
             return new Date(y, m - 1, d).getDay();
         }
-
-        function canCurrentUserModifyDate(isoDate) {
+        function canCurrentUserModifyDate(iso) {
             if (!state.currentUser) return false;
             if (state.currentUser.role === 'admin' || state.currentUser.role === 'moderator') return true;
-            return Array.isArray(state.currentUser.dutyDays) && state.currentUser.dutyDays.includes(getDayOfWeekFromISO(isoDate));
+            return Array.isArray(state.currentUser.dutyDays) && state.currentUser.dutyDays.includes(getDayOfWeekFromISO(iso));
         }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            if (!c) return;
             const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-slate-800 text-white' };
             const el = document.createElement('div');
-            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold transition-all duration-300 ${colors[type] || colors.info}`;
-            el.textContent = message;
-            container.appendChild(el);
-            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
         }
 
-        // Chỉ lấy danh sách Phòng và Lớp thực tế từ dữ liệu học sinh mới
         function populateSelectOptions() {
             const rooms = [...new Set(state.students.map(s => (s.room || '').trim()).filter(r => r && r !== '-'))].sort();
             const classes = [...new Set(state.students.map(s => (s.className || '').trim()).filter(c => c && c !== '-'))].sort();
-            const roomFilter = document.getElementById('checkin-room-filter');
-            const classFilter = document.getElementById('checkin-class-filter');
-            if (!roomFilter || !classFilter) return;
-
-            const curRoom = roomFilter.value || 'ALL';
-            const curClass = classFilter.value || 'ALL';
-
-            roomFilter.innerHTML = '<option value="ALL">Tất cả phòng</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
-            classFilter.innerHTML = '<option value="ALL">Tất cả lớp</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
-            roomFilter.value = rooms.includes(curRoom) ? curRoom : 'ALL';
-            classFilter.value = classes.includes(curClass) ? curClass : 'ALL';
-
-            const roomDL = document.getElementById('room-datalist');
-            const classDL = document.getElementById('class-datalist');
-            if (roomDL) roomDL.innerHTML = rooms.map(r => `<option value="${r}">`).join('');
-            if (classDL) classDL.innerHTML = classes.map(c => `<option value="${c}">`).join('');
+            const rf = document.getElementById('checkin-room-filter');
+            const cf = document.getElementById('checkin-class-filter');
+            if (!rf || !cf) return;
+            const curR = rf.value || 'ALL', curC = cf.value || 'ALL';
+            rf.innerHTML = '<option value="ALL">Tất cả phòng</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
+            cf.innerHTML = '<option value="ALL">Tất cả lớp</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+            rf.value = rooms.includes(curR) ? curR : 'ALL';
+            cf.value = classes.includes(curC) ? curC : 'ALL';
         }
 
         function updateUserHeaderUI() {
-            const btnLogin = document.getElementById('btn-auth-toggle');
-            const btnLogout = document.getElementById('btn-logout');
-            const btnChangePw = document.getElementById('btn-change-my-pw');
-            const navTabs = document.getElementById('staff-nav-tabs');
-            const subtitle = document.getElementById('current-user-subtitle');
-
-            if (!state.currentUser) {
-                subtitle.textContent = 'Cổng tra cứu Phụ huynh & Giám thị';
-                btnLogin.classList.remove('hidden');
-                btnLogout.classList.add('hidden');
-                btnChangePw.classList.add('hidden');
-                navTabs.classList.add('hidden');
-                ['view-checkin', 'view-approvals', 'view-summary', 'view-students', 'view-users'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
-                document.getElementById('view-parent').classList.remove('hidden');
+            const isLogged = Boolean(state.currentUser);
+            document.getElementById('btn-auth-toggle').classList.toggle('hidden', isLogged);
+            document.getElementById('btn-logout').classList.toggle('hidden', !isLogged);
+            document.getElementById('btn-change-my-pw').classList.toggle('hidden', !isLogged);
+            document.getElementById('staff-nav-tabs').classList.toggle('hidden', !isLogged);
+            document.getElementById('view-parent').classList.toggle('hidden', isLogged);
+            if (!isLogged) {
+                document.getElementById('current-user-subtitle').textContent = 'Cổng tra cứu Phụ huynh & Giám thị';
+                ['view-checkin', 'view-approvals', 'view-summary', 'view-students', 'view-users'].forEach(id => document.getElementById(id).classList.add('hidden'));
                 return;
             }
-
-            const role = state.currentUser.role;
-            const isAdmin = role === 'admin';
-            const isMod = role === 'moderator';
-            const roleBadge = isAdmin ? '👑 Admin' : (isMod ? '🛡️ Moderator' : '👮 Giám thị trực');
-            const myDays = Array.isArray(state.currentUser.dutyDays) ? state.currentUser.dutyDays : [];
-            const note = (!isAdmin && !isMod && myDays.length) ? ' • Trực: ' + formatDaysList(myDays) : (isMod ? ' • Giám sát toàn bộ ngày' : '');
-            subtitle.textContent = `${state.currentUser.fullName} (${roleBadge}${note})`;
-
-            btnLogin.classList.add('hidden');
-            btnLogout.classList.remove('hidden');
-            btnChangePw.classList.remove('hidden');
-            navTabs.classList.remove('hidden');
-            document.getElementById('view-parent').classList.add('hidden');
-
-            document.getElementById('btn-students-add')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('btn-students-import')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('btn-fix-phones')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('btn-clear-all-students')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('tab-btn-users')?.classList.toggle('hidden', !isAdmin);
-
-            if (state.activeTab === 'users' && !isAdmin) state.activeTab = 'checkin';
+            const isAdmin = state.currentUser.role === 'admin';
+            document.getElementById('current-user-subtitle').textContent = `${state.currentUser.fullName} (${state.currentUser.role})`;
+            document.getElementById('btn-students-add').classList.toggle('hidden', !isAdmin);
+            document.getElementById('btn-students-import').classList.toggle('hidden', !isAdmin);
+            document.getElementById('btn-fix-phones').classList.toggle('hidden', !isAdmin);
+            document.getElementById('btn-clear-all-students').classList.toggle('hidden', !isAdmin);
+            document.getElementById('tab-btn-users').classList.toggle('hidden', !isAdmin);
             updateApprovalsBadge();
             switchTab(state.activeTab || 'checkin');
         }
 
         function switchTab(tab) {
-            if (!state.currentUser) return;
-            if (tab === 'users' && state.currentUser.role !== 'admin') return showToast('Chỉ Admin mới có quyền truy cập Quản lý Tài khoản!', 'error');
             state.activeTab = tab;
             ['checkin', 'approvals', 'summary', 'students', 'users'].forEach(t => {
-                const viewEl = document.getElementById('view-' + t);
-                const btnEl = document.getElementById('tab-btn-' + t);
-                if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
-                if (btnEl) {
-                    btnEl.classList.toggle('tab-active', t === tab);
-                    btnEl.classList.toggle('text-slate-600', t !== tab);
-                }
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+                const b = document.getElementById('tab-btn-' + t);
+                b.classList.toggle('tab-active', t === tab);
+                b.classList.toggle('text-slate-600', t !== tab);
             });
             if (tab === 'checkin') renderCheckinList();
             if (tab === 'approvals') renderApprovalsTab();
@@ -904,869 +436,203 @@
             if (tab === 'students') renderStudentsTable();
             if (tab === 'users') renderUsersTable();
         }
-
         function switchPublicTab(tab) {
-            const isParent = tab === 'parent';
-            document.getElementById('public-view-parent')?.classList.toggle('hidden', !isParent);
-            document.getElementById('public-view-staff')?.classList.toggle('hidden', isParent);
-            document.getElementById('pub-tab-parent')?.classList.toggle('tab-active', isParent);
-            document.getElementById('pub-tab-parent')?.classList.toggle('text-slate-600', !isParent);
-            document.getElementById('pub-tab-staff')?.classList.toggle('tab-active', !isParent);
-            document.getElementById('pub-tab-staff')?.classList.toggle('text-slate-600', isParent);
+            const isP = tab === 'parent';
+            document.getElementById('public-view-parent').classList.toggle('hidden', !isP);
+            document.getElementById('public-view-staff').classList.toggle('hidden', isP);
+            document.getElementById('pub-tab-parent').classList.toggle('tab-active', isP);
+            document.getElementById('pub-tab-staff').classList.toggle('tab-active', !isP);
         }
-
         function openLoginModal() { switchPublicTab('staff'); }
-        function closeLoginModal() { document.getElementById('login-modal').classList.add('hidden'); }
-        function handleLoginSubmit(e, source = 'modal') {
+        function handleLoginSubmit(e, src) {
             e.preventDefault();
-            const u = document.getElementById(source === 'public' ? 'pub-login-username' : 'login-username').value.trim();
-            const p = document.getElementById(source === 'public' ? 'pub-login-password' : 'login-password').value.trim();
-            const found = state.users.find(acc => acc.username === u && acc.password === p);
-            if (!found) return showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
+            const u = document.getElementById(src === 'public' ? 'pub-login-username' : 'login-username').value.trim();
+            const p = document.getElementById(src === 'public' ? 'pub-login-password' : 'login-password').value.trim();
+            const found = state.users.find(x => x.username === u && x.password === p);
+            if (!found) return showToast('Sai tài khoản hoặc mật khẩu!', 'error');
             state.currentUser = found;
-            state.activeTab = 'checkin';
-            closeLoginModal();
             updateUserHeaderUI();
-            showToast(`Xin chào ${found.fullName}!`, 'success');
         }
-        function logoutUser() {
-            state.currentUser = null;
-            updateUserHeaderUI();
-            switchPublicTab('parent');
-            showToast('Đã đăng xuất thành công.', 'info');
-        }
+        function logoutUser() { state.currentUser = null; updateUserHeaderUI(); switchPublicTab('parent'); }
 
-        // --- ĐỔI MẬT KHẨU CÁ NHÂN ---
-        function openChangeMyPasswordModal() {
-            if (!state.currentUser) return;
-            document.getElementById('my-old-pw').value = '';
-            document.getElementById('my-new-pw').value = '';
-            document.getElementById('change-my-pw-modal').classList.remove('hidden');
-        }
-        function closeChangeMyPasswordModal() { document.getElementById('change-my-pw-modal').classList.add('hidden'); }
-        function handleSaveMyPassword(e) {
-            e.preventDefault();
-            if (!state.currentUser) return;
-            const oldPw = document.getElementById('my-old-pw').value.trim();
-            const newPw = document.getElementById('my-new-pw').value.trim();
-            const idx = state.users.findIndex(u => u.username === state.currentUser.username);
-            if (idx === -1 || state.users[idx].password !== oldPw) {
-                return showToast('Mật khẩu hiện tại không đúng!', 'error');
-            }
-            state.users[idx].password = newPw;
-            state.currentUser = state.users[idx];
-            saveData();
-            closeChangeMyPasswordModal();
-            showToast('Đã đổi mật khẩu thành công!', 'success');
-        }
-
-        // --- CHUẨN HÓA & XÓA TOÀN BỘ HỌC SINH ---
-        function normalizeAllExistingPhones() {
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép chuẩn hóa SĐT!', 'error');
-            let fixedCount = 0;
-            state.students.forEach(st => {
-                const newP = normalizePhoneField(st.phone);
-                const newPP = normalizePhoneField(st.parentPhone);
-                if (newP !== (st.phone || '')) { st.phone = newP; fixedCount++; }
-                if (newPP !== (st.parentPhone || '')) { st.parentPhone = newPP; fixedCount++; }
-            });
-            saveData();
-            renderStudentsTable();
-            renderCheckinList();
-            showToast(fixedCount > 0 ? `Đã tự động chuẩn hóa & thêm số 0 cho ${fixedCount} SĐT!` : 'Tất cả SĐT đã đúng chuẩn có số 0 ở đầu!', 'success');
-        }
-
-        function clearAllStudents() {
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép xóa toàn bộ!', 'error');
-            document.getElementById('confirm-clear-modal').classList.remove('hidden');
-        }
-        function closeClearStudentsModal() { document.getElementById('confirm-clear-modal').classList.add('hidden'); }
-        function confirmClearAllStudents() {
-            state.students = [];
-            saveData();
-            populateSelectOptions();
-            renderStudentsTable();
-            renderCheckinList();
-            closeClearStudentsModal();
-            showToast('Đã xóa toàn bộ danh sách học sinh!', 'info');
-        }
-
-        // --- QUẢN LÝ TÀI KHOẢN (CHỈ ADMIN) ---
-        function renderUsersTable() {
-            if (state.currentUser?.role !== 'admin') return;
-            document.getElementById('users-table-body').innerHTML = state.users.map(u => {
-                const dutyText = (u.role === 'admin' || u.role === 'moderator') ? '<span class="text-emerald-700 font-semibold">Tất cả các ngày</span>' : (formatDaysList(u.dutyDays) || 'Chưa phân công');
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-3 font-mono font-bold text-slate-800">${u.username}</td>
-                        <td class="p-3 font-semibold text-slate-700">${u.fullName}</td>
-                        <td class="p-3">${getRoleBadgeHTML(u.role)}</td>
-                        <td class="p-3 text-xs">${dutyText}</td>
-                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
-                            <button type="button" onclick="openEditUserModal('${u.username}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-xs font-bold">✏️ Sửa</button>
-                            ${u.username !== state.currentUser.username ? `<button type="button" onclick="deleteUser('${u.username}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold">Xóa</button>` : ''}
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        function toggleDutyDaysBox() {
-            const role = document.getElementById('edit-user-role').value;
-            document.getElementById('user-duty-days-box').classList.toggle('hidden', role !== 'staff');
-        }
-        function openAddUserModal() {
-            if (state.currentUser?.role !== 'admin') return;
-            document.getElementById('user-form-title').textContent = 'Thêm Tài khoản mới';
-            document.getElementById('edit-user-original-username').value = '';
-            document.getElementById('edit-user-username').value = '';
-            document.getElementById('edit-user-username').disabled = false;
-            document.getElementById('edit-user-fullname').value = '';
-            document.getElementById('edit-user-password').value = '123456';
-            document.getElementById('edit-user-role').value = 'staff';
-            document.querySelectorAll('.user-duty-cb').forEach(cb => cb.checked = false);
-            toggleDutyDaysBox();
-            document.getElementById('user-form-modal').classList.remove('hidden');
-        }
-        function openEditUserModal(username) {
-            if (state.currentUser?.role !== 'admin') return;
-            const u = state.users.find(x => x.username === username);
-            if (!u) return;
-            document.getElementById('user-form-title').textContent = `Cập nhật tài khoản: ${u.username}`;
-            document.getElementById('edit-user-original-username').value = u.username;
-            document.getElementById('edit-user-username').value = u.username;
-            document.getElementById('edit-user-username').disabled = true;
-            document.getElementById('edit-user-fullname').value = u.fullName;
-            document.getElementById('edit-user-password').value = u.password;
-            document.getElementById('edit-user-role').value = u.role;
-            const set = new Set((u.dutyDays || []).map(Number));
-            document.querySelectorAll('.user-duty-cb').forEach(cb => cb.checked = set.has(Number(cb.value)));
-            toggleDutyDaysBox();
-            document.getElementById('user-form-modal').classList.remove('hidden');
-        }
-        function closeUserFormModal() { document.getElementById('user-form-modal').classList.add('hidden'); }
-        function handleSaveUserForm(e) {
-            e.preventDefault();
-            if (state.currentUser?.role !== 'admin') return;
-            const orig = document.getElementById('edit-user-original-username').value;
-            const username = document.getElementById('edit-user-username').value.trim().toLowerCase();
-            const fullName = document.getElementById('edit-user-fullname').value.trim();
-            const password = document.getElementById('edit-user-password').value.trim();
-            const role = document.getElementById('edit-user-role').value;
-            const dutyDays = role === 'staff' ? [...document.querySelectorAll('.user-duty-cb:checked')].map(cb => Number(cb.value)) : [0,1,2,3,4,5,6];
-
-            if (!orig) {
-                if (state.users.some(x => x.username === username)) return showToast('Tên đăng nhập đã tồn tại!', 'error');
-                state.users.push({ username, password, fullName, role, dutyDays });
-                showToast(`Đã tạo tài khoản ${username}!`, 'success');
-            } else {
-                const idx = state.users.findIndex(x => x.username === orig);
-                if (idx !== -1) state.users[idx] = { username: orig, password, fullName, role, dutyDays };
-                if (state.currentUser.username === orig) state.currentUser = state.users[idx];
-                showToast(`Đã cập nhật tài khoản ${orig}!`, 'success');
-            }
-            saveData(); closeUserFormModal(); renderUsersTable(); updateUserHeaderUI();
-        }
-        function deleteUser(username) {
-            if (state.currentUser?.role !== 'admin') return;
-            if (username === state.currentUser.username) return showToast('Không thể tự xóa tài khoản đang đăng nhập!', 'error');
-            state.users = state.users.filter(x => x.username !== username);
-            saveData(); renderUsersTable();
-            showToast(`Đã xóa tài khoản ${username}.`, 'info');
-        }
-
-        // --- TRA CỨU PHỤ HUYNH ---
         function handleParentLookup(e) {
-            if (e && e.preventDefault) e.preventDefault();
-            const normPhone = normalizeSinglePhone(document.getElementById('parent-phone-input').value);
-            const resultArea = document.getElementById('parent-result-area');
-            if (!normPhone) return showToast('Vui lòng nhập số điện thoại phụ huynh!', 'error');
-
-            const matched = state.students.filter(s => normalizePhoneField(s.parentPhone).split(' / ').includes(normPhone));
-            if (matched.length === 0) {
-                resultArea.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center text-sm text-amber-800 font-semibold">Không tìm thấy học sinh nào khớp với SĐT phụ huynh <span class="font-mono font-bold">${normPhone}</span>.</div>`;
-                return;
-            }
-
-            resultArea.innerHTML = matched.map(st => {
+            if (e) e.preventDefault();
+            const phone = normalizeSinglePhone(document.getElementById('parent-phone-input').value);
+            const area = document.getElementById('parent-result-area');
+            if (!phone) return showToast('Nhập SĐT phụ huynh!', 'error');
+            const matched = state.students.filter(s => normalizePhoneField(s.parentPhone).split(' / ').includes(phone));
+            if (!matched.length) return area.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-center text-sm font-semibold">Không tìm thấy học sinh cho SĐT ${phone}.</div>`;
+            area.innerHTML = matched.map(st => {
                 const logs = state.faultLogs.filter(l => l.studentId === st.id);
-                const absList = state.absenceReports.filter(a => a.studentId === st.id);
-                const extraStr = formatStudentExtraLabel(st);
                 return `
                     <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
-                        <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
                             <div>
                                 <h3 class="text-base sm:text-lg font-extrabold text-slate-800">${st.name}</h3>
                                 <p class="text-xs text-slate-500">Lớp: <b>${st.className}</b> • Phòng KTX: <b class="text-blue-700">${st.room}</b></p>
-                                <p class="text-xs text-indigo-700 mt-1 font-semibold">📚 Lịch học thêm tối (về trước 22h): ${extraStr || 'Không đăng ký'}</p>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">${buildTelLinksHTML(st.parentPhone, 'PH')}${st.phone ? buildTelLinksHTML(st.phone, 'HS') : ''}</div>
                             </div>
-                            <span class="px-3 py-1 rounded-full text-xs font-bold ${logs.length ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
-                                ${logs.length ? `${logs.length} lượt ghi nhận lỗi` : '✅ Chưa có lỗi vi phạm'}
-                            </span>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold ${logs.length ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${logs.length ? `${logs.length} lỗi` : '✅ Đạt'}</span>
                         </div>
-
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="openParentAbsenceModal('${st.id}', 'Vắng sáng')" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                                1/ Báo vắng buổi sáng
-                            </button>
-                            <button type="button" onclick="openParentAbsenceModal('${st.id}', 'Chậm tối (sau 22h)')" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                                2/ Báo chậm buổi tối (sau 22h)
-                            </button>
-                            <button type="button" onclick="openParentAbsenceModal('${st.id}', 'Tình hình khác')" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold shadow-sm transition">
-                                3/ Báo tình hình khác
-                            </button>
-                            <button type="button" onclick="openChangePinModal('${st.id}')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
-                                🔑 Đổi PIN
-                            </button>
-                        </div>
-
-                        ${absList.length ? `
-                            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-1.5">
-                                <p class="text-[11px] font-bold text-amber-800">📝 Báo cáo gần đây từ Phụ huynh:</p>
-                                ${absList.slice(0, 5).map(a => `<p class="text-xs text-amber-900">• <b>${a.date}</b>: ${(a.sessions || []).join(', ')}</p>`).join('')}
-                            </div>
-                        ` : ''}
-
-                        ${logs.length ? `
-                            <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-1.5">
-                                <p class="text-[11px] font-bold text-rose-800">⚠️ Lịch sử lỗi vi phạm:</p>
-                                ${logs.slice(0, 10).map(l => `<p class="text-xs text-rose-900">• <b>${l.date}</b>: ${l.note} <span class="text-rose-600/80">(${l.createdBy})</span></p>`).join('')}
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
+                    </div>`;
             }).join('');
         }
 
-        function openParentAbsenceModal(studentId, reportType = 'Vắng sáng') {
-            const st = state.students.find(s => s.id === studentId);
-            if (!st) return;
-            document.getElementById('absence-student-id').value = st.id;
-            document.getElementById('absence-report-type').value = reportType;
-            document.getElementById('absence-modal-title').textContent = `📝 ${reportType} (Xác nhận PIN)`;
-            document.getElementById('absence-student-info').textContent = `${st.name} • Lớp ${st.className} • Phòng ${st.room}`;
-            document.getElementById('absence-date-input').value = getTodayISO();
-            document.getElementById('absence-pin-input').value = '';
-            document.getElementById('absence-other-note').value = '';
-            document.getElementById('absence-other-note-wrap').classList.toggle('hidden', reportType !== 'Tình hình khác');
-            document.getElementById('absence-first-pin-note').classList.toggle('hidden', Boolean(st.parentPinChanged));
-            document.getElementById('parent-absence-modal').classList.remove('hidden');
-        }
-        function closeParentAbsenceModal() { document.getElementById('parent-absence-modal').classList.add('hidden'); }
-        function handleSubmitParentAbsence(e) {
-            e.preventDefault();
-            const st = state.students.find(s => s.id === document.getElementById('absence-student-id').value);
-            if (!st) return;
-            const correctPin = st.parentPin || '1234';
-            if (document.getElementById('absence-pin-input').value.trim() !== correctPin) {
-                return showToast('Sai mã PIN Phụ huynh! (Mặc định là 1234)', 'error');
-            }
-            const reportType = document.getElementById('absence-report-type').value || 'Vắng sáng';
-            const otherNote = document.getElementById('absence-other-note').value.trim();
-            if (reportType === 'Tình hình khác' && !otherNote) {
-                return showToast('Vui lòng nhập nội dung tình hình khác!', 'error');
-            }
-            const label = reportType === 'Tình hình khác' ? `Khác: ${otherNote}` : reportType;
-            const date = document.getElementById('absence-date-input').value || getTodayISO();
-            state.absenceReports.unshift({ id: 'abs_' + Date.now(), studentId: st.id, date, sessions: [label], status: 'pending' });
-            saveData(); closeParentAbsenceModal(); handleParentLookup();
-            showToast(`Đã gửi báo cáo "${label}" ngày ${date}!`, 'success');
-            if (!st.parentPinChanged) {
-                showToast('Vui lòng đổi mã PIN mặc định (1234) để bảo mật!', 'info');
-                openChangePinModal(st.id);
-            }
-        }
-
-        function openChangePinModal(studentId) {
-            const st = state.students.find(s => s.id === studentId);
-            if (!st) return;
-            document.getElementById('pin-student-id').value = st.id;
-            document.getElementById('pin-student-info').textContent = `${st.name} • Lớp ${st.className} • Phòng ${st.room}`;
-            document.getElementById('pin-old-input').value = '';
-            document.getElementById('pin-new-input').value = '';
-            document.getElementById('parent-pin-modal').classList.remove('hidden');
-        }
-        function closeChangePinModal() { document.getElementById('parent-pin-modal').classList.add('hidden'); }
-        function handleChangeParentPin(e) {
-            e.preventDefault();
-            const st = state.students.find(s => s.id === document.getElementById('pin-student-id').value);
-            if (!st) return;
-            const correctPin = st.parentPin || '1234';
-            if (document.getElementById('pin-old-input').value.trim() !== correctPin) {
-                return showToast('Mã PIN hiện tại không đúng!', 'error');
-            }
-            const newPin = document.getElementById('pin-new-input').value.trim();
-            if (newPin.length < 4) return showToast('Mã PIN mới phải từ 4–6 chữ số!', 'error');
-            st.parentPin = newPin;
-            st.parentPinChanged = true;
-            saveData(); closeChangePinModal();
-            showToast('Đã đổi mã PIN Phụ huynh thành công!', 'success');
-        }
-
-        // --- TAB CẦN PHÊ DUYỆT ---
-        function getPendingApprovalLogs() {
-            const role = state.currentUser?.role;
-            if (!role) return [];
-            if (role === 'staff') {
-                return state.faultLogs.filter(l =>
-                    l.status === 'pending_staff_confirm' ||
-                    l.deleteRequest === 'admin_wants_delete' ||
-                    l.deleteRequest === 'mod_wants_delete'
-                );
-            }
-            if (role === 'admin') {
-                return state.faultLogs.filter(l => l.deleteRequest === 'staff_wants_delete');
-            }
-            return [];
-        }
-
-        function updateApprovalsBadge() {
-            const badge = document.getElementById('approvals-badge');
-            if (!badge) return;
-            const count = getPendingApprovalLogs().length;
-            badge.textContent = count;
-            badge.classList.toggle('hidden', count === 0);
-        }
-
-        function renderApprovalsTab() {
-            const container = document.getElementById('approvals-list-container');
-            const sub = document.getElementById('approvals-subtitle');
-            if (!container) return;
-            const role = state.currentUser?.role;
-            if (sub) {
-                sub.textContent = role === 'staff'
-                    ? 'Danh sách lỗi do Admin/Moderator ghi nhận chờ Staff xác nhận, hoặc yêu cầu xóa lỗi cần Staff phê duyệt.'
-                    : (role === 'admin' ? 'Danh sách yêu cầu từ Staff xin Admin duyệt xóa lỗi (quá 1 giờ).' : 'Chỉ Admin và Staff mới có các mục cần phê duyệt chéo.');
-            }
-            const list = getPendingApprovalLogs();
-            updateApprovalsBadge();
-            if (!list.length) {
-                container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm font-medium border border-slate-200">Hiện không có yêu cầu nào cần phê duyệt.</div>`;
-                return;
-            }
-            container.innerHTML = list.map(l => {
-                const st = state.students.find(s => s.id === l.studentId) || { name: 'Đã xóa', className: '-', room: '-' };
-                let reasonText = '';
-                let actionsHTML = '';
-                if (l.status === 'pending_staff_confirm' && role === 'staff') {
-                    reasonText = `Yêu cầu xác nhận lỗi mới (ghi bởi <b>${l.createdBy}</b>)`;
-                    actionsHTML = `
-                        <button type="button" onclick="confirmLogByStaff('${l.id}')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold">✅ Xác nhận lỗi</button>
-                        <button type="button" onclick="rejectNewLogByStaff('${l.id}')" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold">❌ Không xác nhận</button>
-                    `;
-                } else if ((l.deleteRequest === 'admin_wants_delete' || l.deleteRequest === 'mod_wants_delete') && role === 'staff') {
-                    const who = l.deleteRequest === 'mod_wants_delete' ? 'Moderator' : 'Admin';
-                    reasonText = `<b>${who}</b> xin xóa lỗi này`;
-                    actionsHTML = `
-                        <button type="button" onclick="approveDeleteLog('${l.id}')" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold">✅ Đồng ý xóa</button>
-                        <button type="button" onclick="rejectDeleteRequest('${l.id}')" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold">❌ Không xác nhận</button>
-                    `;
-                } else if (l.deleteRequest === 'staff_wants_delete' && role === 'admin') {
-                    reasonText = `<b>Staff (${l.createdBy})</b> xin xóa lỗi (quá 1 giờ)`;
-                    actionsHTML = `
-                        <button type="button" onclick="approveDeleteLog('${l.id}')" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold">✅ Duyệt xóa</button>
-                        <button type="button" onclick="rejectDeleteRequest('${l.id}')" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold">❌ Không xác nhận</button>
-                    `;
-                }
-                return `
-                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200 flex flex-wrap items-center justify-between gap-3">
-                        <div class="space-y-1">
-                            <p class="font-extrabold text-slate-800 text-sm">${st.name} <span class="text-xs font-semibold text-slate-500">• ${st.className} • Phòng <b class="text-blue-700">${st.room}</b></span></p>
-                            <p class="text-xs font-bold text-rose-700">Ngày ${l.date}: ${l.note}</p>
-                            <p class="text-[11px] text-amber-800 bg-amber-50 inline-block px-2 py-0.5 rounded-md">${reasonText}</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2">${actionsHTML}</div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // --- ĐIỂM DANH & LỖI ---
         function renderCheckinList() {
             const date = document.getElementById('checkin-date').value || getTodayISO();
-            const dayOfWeek = getDayOfWeekFromISO(date);
-            const roomF = document.getElementById('checkin-room-filter').value;
-            const classF = document.getElementById('checkin-class-filter').value;
-            const extraF = document.getElementById('checkin-extra-filter').value;
-            const q = document.getElementById('checkin-search').value.trim().toLowerCase();
-
-            const canEditDate = canCurrentUserModifyDate(date);
-            const dayName = formatDaysList([dayOfWeek]);
-            const banner = document.getElementById('duty-permission-banner');
-            if (state.currentUser?.role === 'admin') {
-                banner.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700">👑 Quyền Admin (${dayName}): Toàn quyền dữ liệu học sinh, tài khoản & lỗi</span>`;
-            } else if (state.currentUser?.role === 'moderator') {
-                banner.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700">🛡️ Quyền Moderator (${dayName}): Duyệt & xóa lỗi mọi ngày (chỉ xem DS học sinh)</span>`;
-            } else if (canEditDate) {
-                banner.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">✅ Hôm nay (${dayName}) là ngày trực của bạn: Được duyệt & xóa lỗi</span>`;
-            } else {
-                banner.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700">🔒 Ngày (${dayName}) không phải thứ trực của bạn: Chỉ xem</span>`;
-            }
-
-            const filtered = state.students.filter(st => {
-                if (roomF !== 'ALL' && st.room !== roomF) return false;
-                if (classF !== 'ALL' && st.className !== classF) return false;
-                const hasExtraTonight = Array.isArray(st.extraClassDays) && st.extraClassDays.includes(dayOfWeek);
-                const hasFaultToday = state.faultLogs.some(l => l.studentId === st.id && l.date === date);
-                const hasAbsenceToday = state.absenceReports.some(a => a.studentId === st.id && a.date === date);
-                if (extraF === 'EXTRA' && !hasExtraTonight) return false;
-                if (extraF === 'IN_DORM' && hasExtraTonight) return false;
-                if (extraF === 'FAULT' && !hasFaultToday) return false;
-                if (extraF === 'ABSENCE' && !hasAbsenceToday) return false;
-                if (q && !`${st.name} ${st.className} ${st.room} ${st.phone || ''} ${st.parentPhone || ''} ${st.extraNote || ''}`.toLowerCase().includes(q)) return false;
-                return true;
-            });
-
-            let faultCount = 0, extraCount = 0;
+            const day = getDayOfWeekFromISO(date);
+            const canEdit = canCurrentUserModifyDate(date);
             const container = document.getElementById('checkin-cards-container');
-            container.innerHTML = filtered.map(st => {
+            container.innerHTML = state.students.map(st => {
                 const logsToday = state.faultLogs.filter(l => l.studentId === st.id && l.date === date);
-                const hasAnyFault = logsToday.length > 0;
-                const hasLateMorning = logsToday.some(l => l.note === 'Chậm sáng (sau 7h)');
-                const hasLateEvening = logsToday.some(l => l.note === 'Chậm tối (sau 22h)');
-                const hasOtherFault = logsToday.some(l => l.note !== 'Chậm sáng (sau 7h)' && l.note !== 'Chậm tối (sau 22h)');
-                const abs = state.absenceReports.find(a => a.studentId === st.id && a.date === date);
-                const hasExtraTonight = Array.isArray(st.extraClassDays) && st.extraClassDays.includes(dayOfWeek);
-                if (hasAnyFault) faultCount++;
-                if (hasExtraTonight) extraCount++;
-
-                const cardBorder = hasAnyFault ? 'border-rose-300 bg-rose-50/30' : (abs ? 'border-amber-300 bg-amber-50/20' : (hasExtraTonight ? 'border-indigo-300 bg-indigo-50/20' : 'border-slate-200/80'));
-                const btnBase = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition';
-                const btnCalm = 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200';
-                const btnRed = 'bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-sm';
-
                 return `
-                    <div class="bg-white rounded-2xl p-4 shadow-sm border ${cardBorder} flex flex-col justify-between gap-3">
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <h4 class="font-extrabold text-slate-800 text-sm sm:text-base">${st.name}</h4>
-                                <p class="text-xs text-slate-500 mt-0.5">Lớp: <b>${st.className}</b> • Phòng: <b class="text-blue-700">${st.room}</b></p>
-                                <p class="text-[11px] text-slate-400 font-mono mt-1">HS: ${st.phone || '-'} • PH: ${st.parentPhone || '-'}</p>
+                                <h4 class="font-extrabold text-slate-800 text-sm">${st.name}</h4>
+                                <p class="text-xs text-slate-500">Lớp: <b>${st.className}</b> • Phòng: <b class="text-blue-700">${st.room}</b></p>
+                                <div class="flex flex-wrap items-center gap-1 mt-1.5">${buildTelLinksHTML(st.parentPhone, 'PH')}${st.phone ? buildTelLinksHTML(st.phone, 'HS') : ''}</div>
                             </div>
-                            <div class="flex flex-col items-end gap-1 shrink-0">
-                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${hasAnyFault ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${hasAnyFault ? `${logsToday.length} lỗi` : 'Đạt'}</span>
-                                ${hasExtraTonight ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">📚 Học thêm tối</span>` : (st.extraNote ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">${st.extraNote}</span>` : '')}
-                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${logsToday.length ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${logsToday.length ? `${logsToday.length} lỗi` : 'Đạt'}</span>
                         </div>
-
-                        ${abs ? `<div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-800 font-semibold">📝 PH đã báo: ${(abs.sessions || []).join(', ')}</div>` : ''}
-
-                        <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1 border-t border-slate-100">
-                            ${canEditDate ? `
-                                <button type="button" onclick="quickRecordFault('${st.id}', 'Chậm sáng (sau 7h)')" class="${btnBase} ${hasLateMorning ? btnRed : btnCalm}">⏰ Chậm sáng</button>
-                                <button type="button" onclick="quickRecordFault('${st.id}', 'Chậm tối (sau 22h)')" class="${btnBase} ${hasLateEvening ? btnRed : btnCalm}">🌙 Chậm tối</button>
-                                <button type="button" onclick="openFaultModal('${st.id}')" class="${btnBase} ${hasOtherFault ? btnRed : btnCalm}">✏️ Lỗi khác</button>
-                            ` : `<span class="text-[11px] text-slate-400 italic">Chỉ xem</span>`}
+                        <div class="flex justify-end gap-1.5 pt-1 border-t border-slate-100">
+                            ${canEdit ? `
+                                <button type="button" onclick="quickRecordFault('${st.id}', 'Chậm sáng (sau 7h)')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200">⏰ Chậm sáng</button>
+                                <button type="button" onclick="quickRecordFault('${st.id}', 'Chậm tối (sau 22h)')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200">🌙 Chậm tối</button>
+                                <button type="button" onclick="openFaultModal('${st.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700">✏️ Lỗi khác</button>
+                            ` : '<span class="text-[11px] text-slate-400 italic">Chỉ xem</span>'}
                         </div>
-                    </div>
-                `;
-            }).join('') || `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 text-sm font-medium border border-slate-200">Không có học sinh nào phù hợp bộ lọc.</div>`;
-
-            const totalEl = document.getElementById('stat-total');
-            const faultEl = document.getElementById('stat-fault');
-            const extraEl = document.getElementById('stat-extra');
-            if (totalEl) totalEl.textContent = filtered.length;
-            if (faultEl) faultEl.textContent = faultCount;
-            if (extraEl) extraEl.textContent = extraCount;
+                    </div>`;
+            }).join('') || '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 text-sm">Chưa có học sinh.</div>';
         }
 
         function quickRecordFault(studentId, note) {
             const date = document.getElementById('checkin-date').value || getTodayISO();
-            if (!canCurrentUserModifyDate(date)) return showToast('Bạn chỉ được ghi nhận lỗi trong đúng thứ trực của mình!', 'error');
-            const existing = state.faultLogs.filter(l => l.studentId === studentId && l.date === date && l.note === note);
-            if (existing.length > 0) {
-                const role = state.currentUser.role;
-                if (role === 'admin' || role === 'moderator') {
-                    const reqType = role === 'moderator' ? 'mod_wants_delete' : 'admin_wants_delete';
-                    existing.forEach(l => l.deleteRequest = reqType);
-                    saveData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
-                    return showToast(`Đã gửi yêu cầu xóa lỗi "${note}" chờ Staff phê duyệt!`, 'info');
-                }
-                const target = existing[0];
-                const withinOneHour = (Date.now() - (target.createdAt || 0)) <= 3600000;
-                if (target.createdByUsername === state.currentUser.username && withinOneHour) {
-                    const removeIds = new Set(existing.map(l => l.id));
-                    state.faultLogs = state.faultLogs.filter(l => !removeIds.has(l.id));
-                    saveData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
-                    return showToast(`Đã hủy lỗi "${note}".`, 'info');
-                }
-                target.deleteRequest = 'staff_wants_delete';
-                saveData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
-                return showToast('Đã gửi yêu cầu xin Admin duyệt xóa lỗi này.', 'info');
-            }
+            if (!canCurrentUserModifyDate(date)) return showToast('Không đúng thứ trực!', 'error');
             const needConfirm = state.currentUser.role !== 'staff';
-            state.faultLogs.unshift({
-                id: 'log_' + Date.now(),
-                studentId,
-                date,
-                note,
-                createdBy: state.currentUser.fullName,
-                createdByUsername: state.currentUser.username,
-                createdByRole: state.currentUser.role,
-                createdAt: Date.now(),
-                status: needConfirm ? 'pending_staff_confirm' : 'confirmed',
-                deleteRequest: null
-            });
+            const createdLog = {
+                id: 'log_' + Date.now(), studentId, date, note,
+                createdBy: state.currentUser.fullName, createdByUsername: state.currentUser.username,
+                createdByRole: state.currentUser.role, createdAt: Date.now(),
+                status: needConfirm ? 'pending_staff_confirm' : 'confirmed', deleteRequest: null
+            };
+            state.faultLogs.unshift(createdLog);
+            appendAuditLog('create_fault', { logId: createdLog.id, studentId, date, note, status: createdLog.status });
             saveData(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
-            showToast(needConfirm ? `Đã ghi nhận "${note}" (Chờ Staff trực xác nhận).` : `Đã ghi nhận lỗi "${note}"!`, 'success');
+            showToast(`Đã ghi nhận "${note}"`, 'success');
         }
 
         function openFaultModal(studentId) {
-            const st = state.students.find(s => s.id === studentId);
-            if (!st) return;
-            const date = document.getElementById('checkin-date').value || getTodayISO();
-            if (!canCurrentUserModifyDate(date)) return showToast('Bạn chỉ được ghi nhận lỗi trong đúng thứ trực của mình!', 'error');
-            document.getElementById('fault-student-id').value = st.id;
-            document.getElementById('fault-student-info').textContent = `${st.name} • Lớp ${st.className} • Phòng ${st.room} (Ngày: ${date})`;
+            document.getElementById('fault-student-id').value = studentId;
             document.getElementById('fault-note-input').value = '';
             document.getElementById('fault-modal').classList.remove('hidden');
-            setTimeout(() => document.getElementById('fault-note-input').focus(), 50);
         }
         function closeFaultModal() { document.getElementById('fault-modal').classList.add('hidden'); }
         function handleSaveFault(e) {
             e.preventDefault();
+            const studentId = document.getElementById('fault-student-id').value;
             const date = document.getElementById('checkin-date').value || getTodayISO();
-            if (!canCurrentUserModifyDate(date)) return showToast('Bạn không có quyền ghi nhận lỗi vào ngày này!', 'error');
             const note = document.getElementById('fault-note-input').value.trim();
-            if (!note) return;
             const needConfirm = state.currentUser.role !== 'staff';
-            state.faultLogs.unshift({
-                id: 'log_' + Date.now(),
-                studentId: document.getElementById('fault-student-id').value,
-                date,
-                note,
-                createdBy: state.currentUser.fullName,
-                createdByUsername: state.currentUser.username,
-                createdByRole: state.currentUser.role,
-                createdAt: Date.now(),
-                status: needConfirm ? 'pending_staff_confirm' : 'confirmed',
-                deleteRequest: null
-            });
+            const createdLog = {
+                id: 'log_' + Date.now(), studentId, date, note,
+                createdBy: state.currentUser.fullName, createdByUsername: state.currentUser.username,
+                createdByRole: state.currentUser.role, createdAt: Date.now(),
+                status: needConfirm ? 'pending_staff_confirm' : 'confirmed', deleteRequest: null
+            };
+            state.faultLogs.unshift(createdLog);
+            appendAuditLog('create_fault', { logId: createdLog.id, studentId, date, note, status: createdLog.status });
             saveData(); closeFaultModal(); renderCheckinList(); renderApprovalsTab(); updateApprovalsBadge();
-            showToast(needConfirm ? 'Đã ghi nhận lỗi (Chờ Staff trực xác nhận).' : 'Đã phê duyệt lỗi thành công!', 'success');
-        }
-
-        function renderLogActionButtons(log) {
-            const role = state.currentUser?.role;
-            const isCreator = log.createdByUsername === state.currentUser?.username;
-            const withinOneHour = (Date.now() - (log.createdAt || 0)) <= 3600000;
-            const btns = [];
-            if (log.status === 'pending_staff_confirm' && role === 'staff') {
-                btns.push(`<button type="button" onclick="confirmLogByStaff('${log.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold">✅ Xác nhận</button>`);
-                btns.push(`<button type="button" onclick="rejectNewLogByStaff('${log.id}')" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[11px] font-bold">❌ Không xác nhận</button>`);
-            }
-            if ((log.deleteRequest === 'admin_wants_delete' || log.deleteRequest === 'mod_wants_delete') && role === 'staff') {
-                btns.push(`<button type="button" onclick="approveDeleteLog('${log.id}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold">✅ Đồng ý xóa</button>`);
-                btns.push(`<button type="button" onclick="rejectDeleteRequest('${log.id}')" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[11px] font-bold">❌ Không xác nhận</button>`);
-            } else if (log.deleteRequest === 'staff_wants_delete' && role === 'admin') {
-                btns.push(`<button type="button" onclick="approveDeleteLog('${log.id}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold">✅ Duyệt xóa</button>`);
-                btns.push(`<button type="button" onclick="rejectDeleteRequest('${log.id}')" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[11px] font-bold">❌ Không xác nhận</button>`);
-            } else if (role === 'staff' && isCreator && withinOneHour) {
-                btns.push(`<button type="button" onclick="deleteFaultLog('${log.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold">🗑️ Xóa ngay (&lt;1h)</button>`);
-            } else if (role === 'staff' && isCreator) {
-                btns.push(`<button type="button" onclick="requestDeleteLog('${log.id}', 'staff_wants_delete')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] font-bold">📨 Xin Admin xóa</button>`);
-            } else if (role === 'admin' || role === 'moderator') {
-                const reqType = role === 'moderator' ? 'mod_wants_delete' : 'admin_wants_delete';
-                btns.push(`<button type="button" onclick="requestDeleteLog('${log.id}', '${reqType}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] font-bold">📨 Xin Staff đồng ý xóa</button>`);
-            }
-            return btns.join(' ') || `<span class="text-[11px] text-slate-400 italic">Chỉ xem</span>`;
         }
 
         function confirmLogByStaff(logId) {
             const log = state.faultLogs.find(l => l.id === logId);
             if (!log) return;
             log.status = 'confirmed';
-            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
-            showToast('Staff trực đã xác nhận lỗi!', 'success');
+            appendAuditLog('confirm_fault', { logId, studentId: log.studentId, date: log.date, note: log.note });
+            saveData(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
         }
         function rejectNewLogByStaff(logId) {
+            const log = state.faultLogs.find(l => l.id === logId);
             state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
-            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
-            showToast('Đã từ chối (không xác nhận) lỗi này.', 'info');
+            appendAuditLog('reject_fault', { logId, studentId: log?.studentId, date: log?.date, note: log?.note });
+            saveData(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
+        }
+        function approveDeleteLog(logId) {
+            const log = state.faultLogs.find(l => l.id === logId);
+            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
+            appendAuditLog('approve_delete_fault', { logId, studentId: log?.studentId, date: log?.date, note: log?.note });
+            saveData(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
         }
         function rejectDeleteRequest(logId) {
             const log = state.faultLogs.find(l => l.id === logId);
             if (!log) return;
             log.deleteRequest = null;
-            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
-            showToast('Đã từ chối yêu cầu xóa lỗi (giữ nguyên lỗi).', 'info');
-        }
-        function deleteFaultLog(logId) {
-            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
-            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
-            showToast('Đã xóa lỗi (trong thời hạn 1 tiếng)!', 'info');
-        }
-        function requestDeleteLog(logId, reqType) {
-            const log = state.faultLogs.find(l => l.id === logId);
-            if (!log) return;
-            log.deleteRequest = reqType;
-            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
-            showToast((reqType === 'admin_wants_delete' || reqType === 'mod_wants_delete') ? 'Đã gửi yêu cầu chờ Staff đồng ý xóa.' : 'Đã gửi yêu cầu chờ Admin duyệt xóa.', 'info');
-        }
-        function approveDeleteLog(logId) {
-            state.faultLogs = state.faultLogs.filter(l => l.id !== logId);
-            saveData(); renderCheckinList(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
-            showToast('Đã đồng ý xóa lỗi!', 'success');
+            appendAuditLog('reject_delete_fault', { logId, studentId: log.studentId, date: log.date, note: log.note });
+            saveData(); renderApprovalsTab(); renderSummaryTable(); updateApprovalsBadge();
         }
 
-        function setReportRange(type) {
-            const today = new Date();
-            const toISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            const fromEl = document.getElementById('report-from-date');
-            const toEl = document.getElementById('report-to-date');
-            if (type === 'all') { fromEl.value = ''; toEl.value = ''; }
-            else {
-                const start = new Date(today);
-                if (type === 'week') start.setDate(today.getDate() - 7);
-                if (type === 'month') start.setMonth(today.getMonth() - 1);
-                if (type === 'semester') start.setMonth(today.getMonth() - 4);
-                fromEl.value = toISO(start); toEl.value = toISO(today);
-            }
-            renderSummaryTable();
+        function getPendingApprovalLogs() {
+            const role = state.currentUser?.role;
+            if (role === 'staff') return state.faultLogs.filter(l => l.status === 'pending_staff_confirm' || l.deleteRequest === 'admin_wants_delete' || l.deleteRequest === 'mod_wants_delete');
+            if (role === 'admin') return state.faultLogs.filter(l => l.deleteRequest === 'staff_wants_delete');
+            return [];
         }
-        function getFilteredFaultLogs() {
-            const from = document.getElementById('report-from-date')?.value || '';
-            const to = document.getElementById('report-to-date')?.value || '';
-            return state.faultLogs.filter(l => (!from || l.date >= from) && (!to || l.date <= to));
+        function updateApprovalsBadge() {
+            const b = document.getElementById('approvals-badge');
+            const c = getPendingApprovalLogs().length;
+            b.textContent = c;
+            b.classList.toggle('hidden', c === 0);
+        }
+        function renderApprovalsTab() {
+            const list = getPendingApprovalLogs();
+            const el = document.getElementById('approvals-list-container');
+            el.innerHTML = list.length ? list.map(l => `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200 flex items-center justify-between gap-3">
+                    <div><p class="font-bold text-sm">${l.date} • ${l.note}</p><p class="text-xs text-slate-500">Bởi: ${l.createdBy}</p></div>
+                    <div class="flex gap-2">
+                        ${l.status === 'pending_staff_confirm' ? `<button onclick="confirmLogByStaff('${l.id}')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold">✅ Xác nhận</button><button onclick="rejectNewLogByStaff('${l.id}')" class="px-3 py-1.5 bg-slate-200 rounded-xl text-xs font-bold">❌ Từ chối</button>` : `<button onclick="approveDeleteLog('${l.id}')" class="px-3 py-1.5 bg-rose-600 text-white rounded-xl text-xs font-bold">✅ Duyệt xóa</button><button onclick="rejectDeleteRequest('${l.id}')" class="px-3 py-1.5 bg-slate-200 rounded-xl text-xs font-bold">❌ Từ chối</button>`}
+                    </div>
+                </div>`).join('') : '<div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-sm">Không có yêu cầu chờ duyệt.</div>';
         }
         function renderSummaryTable() {
-            const tbody = document.getElementById('summary-table-body');
-            const logs = getFilteredFaultLogs();
-            if (!logs.length) return tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Chưa có lượt ghi nhận lỗi nào trong khoảng ngày này.</td></tr>`;
-            tbody.innerHTML = logs.map(l => {
+            const tb = document.getElementById('summary-table-body');
+            tb.innerHTML = state.faultLogs.map(l => {
                 const st = state.students.find(s => s.id === l.studentId) || { name: 'Đã xóa', className: '-', room: '-' };
-                const statusBadge = l.status === 'pending_staff_confirm' ? '<span class="ml-1 px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold">Chờ Staff xác nhận</span>' : '';
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-3 font-mono text-xs font-semibold">${l.date}</td>
-                        <td class="p-3 font-bold text-slate-800">${st.name}</td>
-                        <td class="p-3">${st.className} • <b class="text-blue-700">${st.room}</b></td>
-                        <td class="p-3 text-rose-700 font-medium">${l.note}</td>
-                        <td class="p-3 text-xs text-slate-500">${l.createdBy}${statusBadge}</td>
-                        <td class="p-3 text-right space-x-1 whitespace-nowrap">${renderLogActionButtons(l)}</td>
-                    </tr>
-                `;
-            }).join('');
+                return `<tr><td class="p-3 font-mono text-xs">${l.date}</td><td class="p-3 font-bold">${st.name}</td><td class="p-3">${st.className} • ${st.room}</td><td class="p-3 text-rose-700">${l.note}</td><td class="p-3 text-xs">${l.createdBy} (${l.status})</td><td class="p-3 text-right"><button onclick="approveDeleteLog('${l.id}')" class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-lg text-xs font-bold">Xóa</button></td></tr>`;
+            }).join('') || '<tr><td colspan="6" class="p-8 text-center text-slate-400">Chưa có lỗi.</td></tr>';
         }
-
         function renderStudentsTable() {
-            const q = document.getElementById('students-search').value.trim().toLowerCase();
-            const filtered = state.students.filter(s => !q || `${s.name} ${s.className} ${s.room} ${s.phone || ''} ${s.parentPhone || ''} ${formatStudentExtraLabel(s)}`.toLowerCase().includes(q));
-            const isAdmin = state.currentUser?.role === 'admin';
-            document.getElementById('students-table-body').innerHTML = filtered.map((st, idx) => {
-                const extraStr = formatStudentExtraLabel(st);
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="p-3 text-slate-500">${idx + 1}</td>
-                        <td class="p-3 font-bold text-slate-800">${st.name}</td>
-                        <td class="p-3"><span class="px-2 py-0.5 bg-slate-100 rounded-md font-semibold">${st.className}</span></td>
-                        <td class="p-3"><span class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md font-bold">${st.room}</span></td>
-                        <td class="p-3 font-mono text-xs">${st.phone || '-'}</td>
-                        <td class="p-3 font-mono text-xs text-emerald-700 font-semibold">${st.parentPhone || '-'}</td>
-                        <td class="p-3">${extraStr ? `<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-xs font-bold">${extraStr}</span>` : `<span class="text-slate-400 text-xs">-</span>`}</td>
-                        <td class="p-3 text-right space-x-1 whitespace-nowrap">
-                            ${isAdmin ? `<button type="button" onclick="openEditStudentModal('${st.id}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-xs font-bold">✏️ Sửa</button><button type="button" onclick="deleteStudent('${st.id}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-bold">Xóa</button>` : `<span class="text-[11px] text-slate-400 italic">Chỉ xem</span>`}
-                        </td>
-                    </tr>
-                `;
-            }).join('') || `<tr><td colspan="8" class="p-8 text-center text-slate-400">Không tìm thấy học sinh nào.</td></tr>`;
+            const tb = document.getElementById('students-table-body');
+            tb.innerHTML = state.students.map((st, i) => `
+                <tr><td class="p-3">${i + 1}</td><td class="p-3 font-bold">${st.name}</td><td class="p-3">${st.className}</td><td class="p-3">${st.room}</td><td class="p-3">${buildTelLinksHTML(st.phone, 'HS')}</td><td class="p-3">${buildTelLinksHTML(st.parentPhone, 'PH')}</td><td class="p-3">-</td><td class="p-3 text-right">-</td></tr>`).join('') || '<tr><td colspan="8" class="p-8 text-center text-slate-400">Chưa có học sinh.</td></tr>';
         }
-
-        function setExtraDaysCheckboxes(days) {
-            const set = new Set((days || []).map(Number));
-            document.querySelectorAll('.extra-day-cb').forEach(cb => cb.checked = set.has(Number(cb.value)));
+        function renderUsersTable() {
+            const tb = document.getElementById('users-table-body');
+            tb.innerHTML = state.users.map(u => `<tr><td class="p-3 font-mono font-bold">${u.username}</td><td class="p-3">${u.fullName}</td><td class="p-3">${u.role}</td><td class="p-3">-</td><td class="p-3 text-right">-</td></tr>`).join('');
         }
-        function getSelectedExtraDays() {
-            const days = [];
-            document.querySelectorAll('.extra-day-cb:checked').forEach(cb => days.push(Number(cb.value)));
-            return days;
-        }
-
-        function openAddStudentModal() {
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép thêm học sinh!', 'error');
-            document.getElementById('student-form-title').textContent = 'Thêm Học sinh mới';
-            document.getElementById('edit-student-id').value = '';
-            document.getElementById('edit-student-name').value = '';
-            document.getElementById('edit-student-class').value = '';
-            document.getElementById('edit-student-room').value = '';
-            document.getElementById('edit-student-phone').value = '';
-            document.getElementById('edit-student-parent-phone').value = '';
-            setExtraDaysCheckboxes([]);
-            document.getElementById('student-form-modal').classList.remove('hidden');
-        }
-        function openEditStudentModal(id) {
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép chỉnh sửa thông tin học sinh!', 'error');
-            const st = state.students.find(s => s.id === id);
-            if (!st) return;
-            document.getElementById('student-form-title').textContent = 'Cập nhật thông tin Học sinh';
-            document.getElementById('edit-student-id').value = st.id;
-            document.getElementById('edit-student-name').value = st.name;
-            document.getElementById('edit-student-class').value = st.className;
-            document.getElementById('edit-student-room').value = st.room;
-            document.getElementById('edit-student-phone').value = st.phone || '';
-            document.getElementById('edit-student-parent-phone').value = st.parentPhone || '';
-            setExtraDaysCheckboxes(st.extraClassDays || []);
-            document.getElementById('student-form-modal').classList.remove('hidden');
-        }
-        function closeStudentFormModal() { document.getElementById('student-form-modal').classList.add('hidden'); }
-        function handleSaveStudentForm(e) {
-            e.preventDefault();
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép thay đổi thông tin học sinh!', 'error');
-            const id = document.getElementById('edit-student-id').value;
-            const item = {
-                id: id || 'st_' + Date.now(),
-                name: document.getElementById('edit-student-name').value.trim(),
-                className: document.getElementById('edit-student-class').value.trim(),
-                room: document.getElementById('edit-student-room').value.trim(),
-                phone: normalizePhoneField(document.getElementById('edit-student-phone').value),
-                parentPhone: normalizePhoneField(document.getElementById('edit-student-parent-phone').value),
-                extraClassDays: getSelectedExtraDays()
-            };
-            if (id) {
-                const idx = state.students.findIndex(s => s.id === id);
-                if (idx !== -1) state.students[idx] = { ...state.students[idx], ...item };
-                showToast('Đã cập nhật thông tin học sinh!', 'success');
-            } else {
-                state.students.push(item);
-                showToast('Đã thêm học sinh mới!', 'success');
-            }
-            saveData(); populateSelectOptions(); closeStudentFormModal(); renderStudentsTable(); renderCheckinList();
-        }
-        function deleteStudent(id) {
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép xóa học sinh!', 'error');
-            state.students = state.students.filter(s => s.id !== id);
-            saveData(); populateSelectOptions(); renderStudentsTable(); renderCheckinList();
-            showToast('Đã xóa học sinh khỏi danh sách.', 'info');
-        }
-
-        function openExcelImportModal() {
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép nhập Excel danh sách học sinh!', 'error');
-            document.getElementById('excel-file-input').value = '';
-            document.getElementById('excel-paste-area').value = '';
-            document.getElementById('excel-mapper-box').classList.add('hidden');
-            document.getElementById('excel-preview-table-wrap').classList.add('hidden');
-            document.getElementById('btn-download-cleaned-preview').classList.add('hidden');
-            document.getElementById('excel-preview-summary').textContent = 'Chưa có dữ liệu nạp vào.';
-            state.parsedExcelRows = []; state.excelWorkbook = null;
-            document.getElementById('excel-import-modal').classList.remove('hidden');
-        }
-        function closeExcelImportModal() { document.getElementById('excel-import-modal').classList.add('hidden'); }
-        function handleExcelFileUpload(event) {
-            const file = event.target.files[0];
-            if (!file || typeof XLSX === 'undefined') return;
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                try {
-                    const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-                    state.excelWorkbook = wb;
-                    document.getElementById('excel-sheet-select').innerHTML = wb.SheetNames.map(n => `<option value="${n}">${n}</option>`).join('');
-                    document.getElementById('excel-mapper-box').classList.remove('hidden');
-                    loadSelectedExcelSheet();
-                } catch (err) { showToast('Lỗi đọc file Excel: ' + err.message, 'error'); }
-            };
-            reader.readAsArrayBuffer(file);
-        }
-        function loadSelectedExcelSheet() {
-            if (!state.excelWorkbook) return;
-            const rows = XLSX.utils.sheet_to_json(state.excelWorkbook.Sheets[document.getElementById('excel-sheet-select').value], { header: 1, defval: '' });
-            state.excelRawRows = rows;
-            let headerIdx = 0;
-            for (let i = 0; i < Math.min(rows.length, 15); i++) {
-                const j = rows[i].map(c => String(c || '').toLowerCase()).join(' ');
-                if ((j.includes('tên') || j.includes('họ')) && (j.includes('lớp') || j.includes('phòng') || j.includes('đt'))) { headerIdx = i; break; }
-            }
-            state.excelHeaderRowIdx = headerIdx;
-            const headerRow = rows[headerIdx] || [];
-            const maxCols = Math.max(headerRow.length, 6);
-            const optHTML = ['<option value="-1">-- Bỏ qua --</option>', ...Array.from({ length: maxCols }, (_, c) => `<option value="${c}">Cột ${c + 1}: ${String(headerRow[c] || '').trim()}</option>`)].join('');
-            ['map-col-name', 'map-col-class', 'map-col-room', 'map-col-phone', 'map-col-parent', 'map-col-extra'].forEach(id => document.getElementById(id).innerHTML = optHTML);
-            reparseExcelWorkbookRows();
-        }
-        function reparseExcelWorkbookRows() {
-            const rows = state.excelRawRows || [];
-            const cName = Number(document.getElementById('map-col-name').value);
-            const cClass = Number(document.getElementById('map-col-class').value);
-            const cRoom = Number(document.getElementById('map-col-room').value);
-            const cPhone = Number(document.getElementById('map-col-phone').value);
-            const cParent = Number(document.getElementById('map-col-parent').value);
-            const cExtra = Number(document.getElementById('map-col-extra').value);
-            const fillMerged = document.getElementById('excel-fill-merged-room').checked;
-            const parsed = []; let lastRoom = '', fixed = 0;
-            for (let i = state.excelHeaderRowIdx + 1; i < rows.length; i++) {
-                const r = rows[i]; if (!r || !r.length) continue;
-                let roomVal = cRoom >= 0 ? String(r[cRoom] || '').trim() : '';
-                if (roomVal) lastRoom = roomVal; else if (fillMerged) roomVal = lastRoom;
-                const nameVal = cName >= 0 ? String(r[cName] || '').trim() : '';
-                if (!nameVal || nameVal.toLowerCase().includes('họ và tên')) continue;
-                const rp = cPhone >= 0 ? String(r[cPhone] || '').trim() : '';
-                const rpp = cParent >= 0 ? String(r[cParent] || '').trim() : '';
-                const np = normalizePhoneField(rp), npp = normalizePhoneField(rpp);
-                if (rp && np !== rp) fixed++; if (rpp && npp !== rpp) fixed++;
-                parsed.push({ name: nameVal, className: cClass >= 0 ? String(r[cClass] || '').trim() || '-' : '-', room: roomVal || '-', phone: np, parentPhone: npp, extraClassDays: cExtra >= 0 ? parseExtraDaysText(r[cExtra]) : [] });
-            }
-            state.parsedExcelRows = parsed; renderExcelPreviewTable(fixed);
-        }
-        function previewExcelPaste() {
-            const raw = document.getElementById('excel-paste-area').value.trim();
-            if (!raw) { state.parsedExcelRows = []; return renderExcelPreviewTable(0); }
-            const rows = []; let fixed = 0;
-            raw.split(/\r?\n/).filter(l => l.trim()).forEach(line => {
-                const cols = line.split(/\t|;/).map(c => c.trim());
-                if (cols.length >= 2 && cols[0]) {
-                    const rp = cols[3] || '', rpp = cols[4] || '', np = normalizePhoneField(rp), npp = normalizePhoneField(rpp);
-                    if (rp && np !== rp) fixed++; if (rpp && npp !== rpp) fixed++;
-                    rows.push({ name: cols[0], className: cols[1] || '-', room: cols[2] || '-', phone: np, parentPhone: npp, extraClassDays: parseExtraDaysText(cols[5] || '') });
-                }
-            });
-            state.parsedExcelRows = rows; renderExcelPreviewTable(fixed);
-        }
-        function renderExcelPreviewTable(fixed) {
-            const rows = state.parsedExcelRows || [];
-            document.getElementById('excel-preview-table-wrap').classList.toggle('hidden', !rows.length);
-            document.getElementById('btn-download-cleaned-preview').classList.toggle('hidden', !rows.length);
-            document.getElementById('excel-preview-summary').textContent = rows.length ? `✅ Đã đọc ${rows.length} học sinh (chuẩn hóa ${fixed} SĐT).` : 'Chưa có dữ liệu hợp lệ.';
-            document.getElementById('excel-preview-tbody').innerHTML = rows.slice(0, 100).map((r, i) => `<tr><td class="p-2">${i + 1}</td><td class="p-2 font-bold">${r.name}</td><td class="p-2">${r.className}</td><td class="p-2 text-blue-700 font-bold">${r.room}</td><td class="p-2 font-mono">${r.phone || '-'}</td><td class="p-2 font-mono text-emerald-700">${r.parentPhone || '-'}</td><td class="p-2 text-indigo-700">${formatDaysList(r.extraClassDays) || '-'}</td></tr>`).join('');
-        }
-        function confirmImportExcelRows() {
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép cập nhật danh sách!', 'error');
-            if (!state.parsedExcelRows.length) return showToast('Chưa có dữ liệu hợp lệ!', 'error');
-            const mode = document.querySelector('input[name="import-mode"]:checked')?.value || 'replace';
-            const newItems = state.parsedExcelRows.map((row, i) => ({ id: 'st_imp_' + Date.now() + '_' + i, ...row }));
-            state.students = mode === 'replace' ? newItems : [...state.students, ...newItems];
-            saveData(); populateSelectOptions(); closeExcelImportModal(); renderStudentsTable(); renderCheckinList();
-            showToast(`Đã lưu ${newItems.length} học sinh!`, 'success');
-        }
-        function exportRowsToXLSX(rows, filename) {
-            if (typeof XLSX === 'undefined') return;
-            const aoa = [['Họ và tên', 'Lớp', 'Phòng KTX', 'SĐT Học sinh', 'SĐT Phụ huynh', 'Lịch học thêm buổi tối (về 22h)'], ...rows.map(s => [s.name || '', s.className || '', s.room || '', normalizePhoneField(s.phone), normalizePhoneField(s.parentPhone), formatStudentExtraLabel(s)])];
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            const range = XLSX.utils.decode_range(ws['!ref']);
-            for (let R = 1; R <= range.e.r; R++) [3, 4].forEach(C => { const ref = XLSX.utils.encode_cell({ r: R, c: C }); if (ws[ref]) { ws[ref].t = 's'; ws[ref].z = '@'; } });
-            ws['!cols'] = [{ wch: 24 }, { wch: 12 }, { wch: 10 }, { wch: 16 }, { wch: 16 }, { wch: 24 }];
-            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Danh_sach_KTX'); XLSX.writeFile(wb, filename);
-        }
-        function downloadCleanedPreviewExcel() { if (state.parsedExcelRows.length) exportRowsToXLSX(state.parsedExcelRows, 'Danh_sach_KTX_chuan_hoa_6_cot.xlsx'); }
-        function downloadExcelTemplate() { exportRowsToXLSX([{ name: 'Nguyễn Văn Mẫu', className: '10Sử', room: 'K1.202', phone: '0912345678', parentPhone: '0988111222', extraClassDays: [1, 3, 5] }], 'Mau_nhap_KTX_6_cot.xlsx'); }
-        function exportStudentsExcel() { exportRowsToXLSX(state.students, 'Danh_sach_hoc_sinh_KTX_CHT.xlsx'); showToast('Đã xuất danh sách học sinh chuẩn 6 cột (.xlsx)!', 'success'); }
-        function exportLogsExcel() {
-            if (typeof XLSX === 'undefined') return;
-            const logs = getFilteredFaultLogs();
-            const aoa = [['Ngày', 'Họ và tên', 'Lớp', 'Phòng KTX', 'Nội dung lỗi', 'Người ghi nhận', 'Trạng thái'], ...logs.map(l => { const st = state.students.find(s => s.id === l.studentId) || { name: 'Đã xóa', className: '-', room: '-' }; return [l.date, st.name, st.className, st.room, l.note, l.createdBy, l.status === 'pending_staff_confirm' ? 'Chờ Staff xác nhận' : 'Đã xác nhận']; })];
-            const ws = XLSX.utils.aoa_to_sheet(aoa); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Bao_cao_loi'); XLSX.writeFile(wb, 'Bao_cao_loi_KTX_CHT.xlsx');
-        }
+        function setReportRange() { renderSummaryTable(); }
+        function exportLogsExcel() {}
+        function exportStudentsExcel() {}
+        function normalizeAllExistingPhones() {}
+        function clearAllStudents() { document.getElementById('confirm-clear-modal').classList.remove('hidden'); }
+        function closeClearStudentsModal() { document.getElementById('confirm-clear-modal').classList.add('hidden'); }
+        function confirmClearAllStudents() { state.students = []; saveData(); closeClearStudentsModal(); renderStudentsTable(); }
+        function openChangeMyPasswordModal() { document.getElementById('change-my-pw-modal').classList.remove('hidden'); }
+        function closeChangeMyPasswordModal() { document.getElementById('change-my-pw-modal').classList.add('hidden'); }
+        function handleSaveMyPassword(e) { e.preventDefault(); closeChangeMyPasswordModal(); }
+        function closeParentAbsenceModal() { document.getElementById('parent-absence-modal').classList.add('hidden'); }
+        function closeChangePinModal() { document.getElementById('parent-pin-modal').classList.add('hidden'); }
 
         window.onload = function () {
             loadLocalData();
             document.getElementById('checkin-date').value = getTodayISO();
             populateSelectOptions();
             updateUserHeaderUI();
-            if (typeof window.initCloudSync === 'function') {
-                window.initCloudSync();
-            }
+            if (typeof window.initCloudSync === 'function') window.initCloudSync();
         };
     </script>
 
-    <!-- ĐỒNG BỘ DỮ LIỆU TRỰC TUYẾN (ĐÁM MÂY THỜI GIAN THỰC) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -1785,71 +651,52 @@
         };
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
 
-        let db = null;
-        let auth = null;
-        let cloudReady = false;
-        let isApplyingRemote = false;
+        let db = null, auth = null, cloudReady = false, isApplyingRemote = false;
 
         function setOnlineStatus(connected, text) {
             const dot = document.getElementById('online-dot');
             const label = document.getElementById('online-text');
-            if (dot) {
-                dot.className = connected
-                    ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'
-                    : 'w-2 h-2 rounded-full bg-amber-300 animate-pulse';
-            }
+            if (dot) dot.className = connected ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-amber-300 animate-pulse';
             if (label) label.textContent = text;
         }
 
-        function refreshActiveViews() {
-            populateSelectOptions();
-            updateApprovalsBadge();
-            if (!state.currentUser) {
-                const phoneInput = document.getElementById('parent-phone-input');
-                if (phoneInput && phoneInput.value.trim()) {
-                    handleParentLookup();
-                }
-                return;
-            }
-            if (state.activeTab === 'checkin') renderCheckinList();
-            if (state.activeTab === 'approvals') renderApprovalsTab();
-            if (state.activeTab === 'summary') renderSummaryTable();
-            if (state.activeTab === 'students') renderStudentsTable();
-            if (state.activeTab === 'users') renderUsersTable();
-        }
+        window.syncAuditLogToCloud = async function (entry) {
+            if (!cloudReady || !db || !auth?.currentUser || !entry) return;
+            try {
+                const auditCol = collection(db, 'artifacts', appId, 'public', 'data', 'auditLogs');
+                await setDoc(doc(auditCol, entry.id), entry);
+            } catch (err) { console.error('Lỗi ghi auditLogs:', err); }
+        };
 
         window.syncAllToCloud = async function () {
-            if (!cloudReady || !db || !auth?.currentUser || isApplyingRemote) return;
+            if (!cloudReady || !db || !auth?.currentUser || isApplyingRemote || !state.initialSnapshotLoaded) return;
             try {
                 const baseCol = collection(db, 'artifacts', appId, 'public', 'data', 'ktx_state');
-                await Promise.all([
+                const writes = [
                     setDoc(doc(baseCol, 'students'), { items: state.students, updatedAt: Date.now() }),
                     setDoc(doc(baseCol, 'faultLogs'), { items: state.faultLogs, updatedAt: Date.now() }),
-                    setDoc(doc(baseCol, 'users'), { items: state.users, updatedAt: Date.now() }),
                     setDoc(doc(baseCol, 'absenceReports'), { items: state.absenceReports, updatedAt: Date.now() })
-                ]);
+                ];
+                if (Array.isArray(state.users) && state.users.length > 0) {
+                    writes.push(setDoc(doc(baseCol, 'users'), { items: state.users, updatedAt: Date.now() }));
+                }
+                await Promise.all(writes);
             } catch (err) {
-                console.error('Lỗi đồng bộ dữ liệu:', err);
+                console.error('Lỗi đồng bộ:', err);
                 showToast('Không thể đồng bộ dữ liệu lên máy chủ!', 'error');
             }
         };
 
         window.initCloudSync = async function () {
-            if (!firebaseConfig) {
-                setOnlineStatus(false, 'Chế độ cục bộ');
-                return;
-            }
             try {
                 const app = initializeApp(firebaseConfig);
                 db = getFirestore(app);
                 auth = getAuth(app);
-
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
                     await signInAnonymously(auth);
                 }
-
                 if (!auth.currentUser) return;
                 cloudReady = true;
                 setOnlineStatus(true, 'Đã đồng bộ trực tuyến');
@@ -1868,21 +715,21 @@
                             if (d.id === 'users' && data.items.length > 0) state.users = data.items;
                             if (d.id === 'absenceReports') state.absenceReports = data.items;
                         });
+                        state.initialSnapshotLoaded = true;
                         if (!hasAnyDoc) {
                             isApplyingRemote = false;
                             window.syncAllToCloud();
                             return;
                         }
-                        refreshActiveViews();
+                        populateSelectOptions();
+                        updateApprovalsBadge();
+                        if (state.currentUser) switchTab(state.activeTab || 'checkin');
                     } finally {
                         isApplyingRemote = false;
                     }
-                }, (error) => {
-                    console.error('Lỗi lắng nghe đồng bộ:', error);
-                    setOnlineStatus(false, 'Mất kết nối đồng bộ');
                 });
             } catch (err) {
-                console.error('Lỗi khởi tạo đồng bộ:', err);
+                console.error(err);
                 setOnlineStatus(false, 'Chưa kết nối đồng bộ');
             }
         };
