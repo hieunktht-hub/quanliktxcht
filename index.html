@@ -694,6 +694,11 @@
 
         const DEFAULT_STUDENTS = [];
 
+        const STORAGE_KEY_STUDENTS = 'ktx_cht_students_v4';
+        const STORAGE_KEY_LOGS = 'ktx_cht_logs_v4';
+        const STORAGE_KEY_USERS = 'ktx_cht_users_v4';
+        const STORAGE_KEY_ABSENCES = 'ktx_cht_absences_v4';
+
         const state = {
             currentUser: null,
             activeTab: 'checkin',
@@ -707,7 +712,30 @@
             excelHeaderRowIdx: 0
         };
 
+        function loadLocalData() {
+            try {
+                const savedSt = localStorage.getItem(STORAGE_KEY_STUDENTS);
+                const savedLogs = localStorage.getItem(STORAGE_KEY_LOGS);
+                const savedUsers = localStorage.getItem(STORAGE_KEY_USERS);
+                const savedAbs = localStorage.getItem(STORAGE_KEY_ABSENCES);
+                if (savedSt) state.students = JSON.parse(savedSt);
+                if (savedLogs) state.faultLogs = JSON.parse(savedLogs);
+                if (savedUsers) state.users = JSON.parse(savedUsers);
+                if (savedAbs) state.absenceReports = JSON.parse(savedAbs);
+            } catch (e) {
+                console.error('Lỗi đọc dữ liệu cục bộ:', e);
+            }
+        }
+
         function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(state.students));
+                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(state.faultLogs));
+                localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(state.users));
+                localStorage.setItem(STORAGE_KEY_ABSENCES, JSON.stringify(state.absenceReports));
+            } catch (e) {
+                console.error('Lỗi lưu dữ liệu cục bộ:', e);
+            }
             if (typeof window.syncAllToCloud === 'function') {
                 window.syncAllToCloud();
             }
@@ -1725,6 +1753,7 @@
         }
 
         window.onload = function () {
+            loadLocalData();
             document.getElementById('checkin-date').value = getTodayISO();
             populateSelectOptions();
             updateUserHeaderUI();
