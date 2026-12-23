@@ -1769,8 +1769,18 @@
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ktx-cht-default';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'quan-li-ktx';
+        const defaultFirebaseConfig = {
+            apiKey: "AIzaSyASeZLD2R_3Xz-C4ee_ePyrLLpM5u86F98",
+            authDomain: "quan-li-ktx.firebaseapp.com",
+            databaseURL: "https://quan-li-ktx-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "quan-li-ktx",
+            storageBucket: "quan-li-ktx.firebasestorage.app",
+            messagingSenderId: "249310564851",
+            appId: "1:249310564851:web:18c6a93683d53877408286",
+            measurementId: "G-G2SDVQRHFV"
+        };
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
 
         let db = null;
         let auth = null;
