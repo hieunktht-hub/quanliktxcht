@@ -50,8 +50,8 @@
 
             <div class="flex items-center gap-2">
                 <span id="online-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    Đang hoạt động
+                    <span id="online-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+                    <span id="online-text">Đang kết nối...</span>
                 </span>
                 <button id="btn-auth-toggle" type="button" onclick="openLoginModal()" class="px-3.5 py-2 rounded-xl bg-white text-blue-700 hover:bg-blue-50 font-bold text-xs shadow-sm transition">
                     🔐 Giám thị / Quản trị
@@ -723,251 +723,9 @@
         }
 
         function saveLocalData() {
-            try {
-                localStorage.setItem(STORAGE_KEY_STUDENTS, JSON.stringify(state.students));
-                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(state.faultLogs));
-                localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(state.users));
-                localStorage.setItem(STORAGE_KEY_ABSENCES, JSON.stringify(state.absenceReports));
-            } catch (e) {}
-        }
-
-        function normalizeSinglePhone(raw) {
-            if (raw === null || raw === undefined) return '';
-            let s = String(raw).trim().replace(/\.0+$/, '');
-            let digits = s.replace(/[^\d]/g, '');
-            if (!digits) return '';
-            if (digits.startsWith('84') && digits.length === 11) digits = '0' + digits.slice(2);
-            else if (digits.length === 9 && /^[35789]/.test(digits)) digits = '0' + digits;
-            return digits;
-        }
-
-        function normalizePhoneField(raw) {
-            if (raw === null || raw === undefined) return '';
-            const parts = String(raw).trim().split(/[\/,;|\n]+/).map(p => normalizeSinglePhone(p)).filter(Boolean);
-            return [...new Set(parts)].join(' / ');
-        }
-
-        function parseExtraDaysText(raw) {
-            if (!raw) return [];
-            if (Array.isArray(raw)) return raw.map(Number).filter(n => !isNaN(n) && n >= 0 && n <= 6);
-            const s = String(raw).toUpperCase();
-            const days = new Set();
-            if (s.includes('CN') || s.includes('CHỦ NHẬT') || s.includes('CHU NHAT')) days.add(0);
-            if (/(T2|THỨ 2|THU 2|\b2\b)/.test(s)) days.add(1);
-            if (/(T3|THỨ 3|THU 3|\b3\b)/.test(s)) days.add(2);
-            if (/(T4|THỨ 4|THU 4|\b4\b)/.test(s)) days.add(3);
-            if (/(T5|THỨ 5|THU 5|\b5\b)/.test(s)) days.add(4);
-            if (/(T6|THỨ 6|THU 6|\b6\b)/.test(s)) days.add(5);
-            if (/(T7|THỨ 7|THU 7|\b7\b)/.test(s)) days.add(6);
-            return [1, 2, 3, 4, 5, 6, 0].filter(d => days.has(d));
-        }
-
-        function formatDaysList(days) {
-            const map = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7', 0: 'CN' };
-            const set = new Set((days || []).map(Number));
-            return [1, 2, 3, 4, 5, 6, 0].filter(d => set.has(d)).map(d => map[d]).join(', ');
-        }
-
-        function formatStudentExtraLabel(st) {
-            const daysStr = formatDaysList(st.extraClassDays);
-            if (daysStr && st.extraNote) return `${daysStr} (${st.extraNote})`;
-            return daysStr || st.extraNote || '';
-        }
-
-        function getRoleBadgeHTML(role) {
-            if (role === 'admin') return '<span class="px-2 py-0.5 bg-blue-100 text-blue-800 rounded-md text-xs font-bold">👑 Admin</span>';
-            if (role === 'moderator') return '<span class="px-2 py-0.5 bg-purple-100 text-purple-800 rounded-md text-xs font-bold">🛡️ Moderator</span>';
-            return '<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-xs font-bold">👮 Giám thị</span>';
-        }
-
-        function normalizeAllExistingPhones() {
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép chuẩn hóa SĐT!', 'error');
-            let fixedCount = 0;
-            state.students.forEach(st => {
-                const newP = normalizePhoneField(st.phone);
-                const newPP = normalizePhoneField(st.parentPhone);
-                if (newP !== (st.phone || '')) { st.phone = newP; fixedCount++; }
-                if (newPP !== (st.parentPhone || '')) { st.parentPhone = newPP; fixedCount++; }
-            });
-            saveLocalData();
-            renderStudentsTable();
-            renderCheckinList();
-            showToast(fixedCount > 0 ? `Đã tự động chuẩn hóa & thêm số 0 cho ${fixedCount} SĐT!` : 'Tất cả SĐT đã đúng chuẩn có số 0 ở đầu!', 'success');
-        }
-
-        function getTodayISO() {
-            const d = new Date();
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
-
-        function getDayOfWeekFromISO(isoDate) {
-            if (!isoDate) return new Date().getDay();
-            const [y, m, d] = isoDate.split('-').map(Number);
-            return new Date(y, m - 1, d).getDay();
-        }
-
-        function canCurrentUserModifyDate(isoDate) {
-            if (!state.currentUser) return false;
-            if (state.currentUser.role === 'admin' || state.currentUser.role === 'moderator') return true;
-            return Array.isArray(state.currentUser.dutyDays) && state.currentUser.dutyDays.includes(getDayOfWeekFromISO(isoDate));
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-slate-800 text-white' };
-            const el = document.createElement('div');
-            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold transition-all duration-300 ${colors[type] || colors.info}`;
-            el.textContent = message;
-            container.appendChild(el);
-            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
-        }
-
-        // CHỈ lấy danh sách Phòng và Lớp thực tế từ state.students hiện tại (loại bỏ hoàn toàn phòng cũ/lớp cũ)
-        function populateSelectOptions() {
-            const rooms = [...new Set(state.students.map(s => (s.room || '').trim()).filter(r => r && r !== '-'))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
-            const classes = [...new Set(state.students.map(s => (s.className || '').trim()).filter(c => c && c !== '-'))].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
-            const roomFilter = document.getElementById('checkin-room-filter');
-            const classFilter = document.getElementById('checkin-class-filter');
-            const curRoom = roomFilter.value || 'ALL';
-            const curClass = classFilter.value || 'ALL';
-
-            roomFilter.innerHTML = '<option value="ALL">Tất cả phòng</option>' + rooms.map(r => `<option value="${r}">${r}</option>`).join('');
-            classFilter.innerHTML = '<option value="ALL">Tất cả lớp</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
-            roomFilter.value = rooms.includes(curRoom) ? curRoom : 'ALL';
-            classFilter.value = classes.includes(curClass) ? curClass : 'ALL';
-
-            document.getElementById('room-datalist').innerHTML = rooms.map(r => `<option value="${r}">`).join('');
-            document.getElementById('class-datalist').innerHTML = classes.map(c => `<option value="${c}">`).join('');
-        }
-
-        function clearAllStudents() {
-            if (state.currentUser?.role !== 'admin') return showToast('Chỉ Admin mới được phép xóa toàn bộ danh sách!', 'error');
-            state.students = [];
-            saveLocalData(); populateSelectOptions(); renderStudentsTable(); renderCheckinList();
-            showToast('Đã xóa sạch toàn bộ dữ liệu học sinh!', 'info');
-        }
-
-        function updateUserHeaderUI() {
-            const btnLogin = document.getElementById('btn-auth-toggle');
-            const btnLogout = document.getElementById('btn-logout');
-            const btnChangePw = document.getElementById('btn-change-my-pw');
-            const navTabs = document.getElementById('staff-nav-tabs');
-            const subtitle = document.getElementById('current-user-subtitle');
-
-            if (!state.currentUser) {
-                subtitle.textContent = 'Cổng tra cứu Phụ huynh & Giám thị';
-                btnLogin.classList.remove('hidden');
-                btnLogout.classList.add('hidden');
-                btnChangePw.classList.add('hidden');
-                navTabs.classList.add('hidden');
-                ['view-checkin', 'view-approvals', 'view-summary', 'view-students', 'view-users'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
-                document.getElementById('view-parent').classList.remove('hidden');
-                return;
-            }
-
-            const role = state.currentUser.role;
-            const isAdmin = role === 'admin';
-            const isMod = role === 'moderator';
-            const roleBadge = isAdmin ? '👑 Admin' : (isMod ? '🛡️ Moderator' : '👮 Giám thị trực');
-            const myDays = Array.isArray(state.currentUser.dutyDays) ? state.currentUser.dutyDays : [];
-            const note = (!isAdmin && !isMod && myDays.length) ? ' • Trực: ' + formatDaysList(myDays) : (isMod ? ' • Giám sát toàn bộ ngày' : '');
-            subtitle.textContent = `${state.currentUser.fullName} (${roleBadge}${note})`;
-
-            btnLogin.classList.add('hidden');
-            btnLogout.classList.remove('hidden');
-            btnChangePw.classList.remove('hidden');
-            navTabs.classList.remove('hidden');
-            document.getElementById('view-parent').classList.add('hidden');
-
-            document.getElementById('btn-students-add')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('btn-students-import')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('btn-fix-phones')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('btn-clear-all-students')?.classList.toggle('hidden', !isAdmin);
-            document.getElementById('tab-btn-users')?.classList.toggle('hidden', !isAdmin);
-
-            if (state.activeTab === 'users' && !isAdmin) state.activeTab = 'checkin';
-            updateApprovalsBadge();
-            switchTab(state.activeTab || 'checkin');
-        }
-
-        function switchTab(tab) {
-            if (!state.currentUser) return;
-            if (tab === 'users' && state.currentUser.role !== 'admin') return showToast('Chỉ Admin mới có quyền truy cập Quản lý Tài khoản!', 'error');
-            state.activeTab = tab;
-            ['checkin', 'approvals', 'summary', 'students', 'users'].forEach(t => {
-                const viewEl = document.getElementById('view-' + t);
-                const btnEl = document.getElementById('tab-btn-' + t);
-                if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
-                if (btnEl) {
-                    btnEl.classList.toggle('tab-active', t === tab);
-                    btnEl.classList.toggle('text-slate-600', t !== tab);
-                }
-            });
-            if (tab === 'checkin') renderCheckinList();
-            if (tab === 'approvals') renderApprovalsTab();
-            if (tab === 'summary') renderSummaryTable();
-            if (tab === 'students') renderStudentsTable();
-            if (tab === 'users') renderUsersTable();
-        }
-
-        function switchPublicTab(tab) {
-            const isParent = tab === 'parent';
-            document.getElementById('public-view-parent')?.classList.toggle('hidden', !isParent);
-            document.getElementById('public-view-staff')?.classList.toggle('hidden', isParent);
-            document.getElementById('pub-tab-parent')?.classList.toggle('tab-active', isParent);
-            document.getElementById('pub-tab-parent')?.classList.toggle('text-slate-600', !isParent);
-            document.getElementById('pub-tab-staff')?.classList.toggle('tab-active', !isParent);
-            document.getElementById('pub-tab-staff')?.classList.toggle('text-slate-600', isParent);
-        }
-
-        function openLoginModal() { switchPublicTab('staff'); }
-        function closeLoginModal() { document.getElementById('login-modal').classList.add('hidden'); }
-        function handleLoginSubmit(e, source = 'modal') {
-            e.preventDefault();
-            const u = document.getElementById(source === 'public' ? 'pub-login-username' : 'login-username').value.trim();
-            const p = document.getElementById(source === 'public' ? 'pub-login-password' : 'login-password').value.trim();
-            const remember = source === 'public' ? document.getElementById('pub-login-remember').checked : true;
-            const found = state.users.find(acc => acc.username === u && acc.password === p);
-            if (!found) return showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
-            state.currentUser = found;
-            state.activeTab = 'checkin';
-            if (remember) localStorage.setItem(STORAGE_KEY_REMEMBER, JSON.stringify(found));
-            else localStorage.removeItem(STORAGE_KEY_REMEMBER);
-            closeLoginModal();
-            updateUserHeaderUI();
-            showToast(`Xin chào ${found.fullName}!`, 'success');
-        }
-        function logoutUser() {
-            state.currentUser = null;
-            localStorage.removeItem(STORAGE_KEY_REMEMBER);
-            updateUserHeaderUI();
-            switchPublicTab('parent');
-            showToast('Đã đăng xuất thành công.', 'info');
-        }
-
-        // --- ĐỔI MẬT KHẨU CÁ NHÂN (ADMIN / MOD / STAFF) ---
-        function openChangeMyPasswordModal() {
-            document.getElementById('my-old-pw').value = '';
-            document.getElementById('my-new-pw').value = '';
-            document.getElementById('change-my-pw-modal').classList.remove('hidden');
-        }
-        function closeChangeMyPasswordModal() { document.getElementById('change-my-pw-modal').classList.add('hidden'); }
-        function handleSaveMyPassword(e) {
-            e.preventDefault();
-            if (!state.currentUser) return;
-            const oldPw = document.getElementById('my-old-pw').value.trim();
-            const newPw = document.getElementById('my-new-pw').value.trim();
-            if (oldPw !== state.currentUser.password) return showToast('Mật khẩu hiện tại không đúng!', 'error');
-            const idx = state.users.findIndex(u => u.username === state.currentUser.username);
-            if (idx !== -1) {
-                state.users[idx].password = newPw;
-                state.currentUser = state.users[idx];
-                if (localStorage.getItem(STORAGE_KEY_REMEMBER)) {
-                    localStorage.setItem(STORAGE_KEY_REMEMBER, JSON.stringify(state.currentUser));
-                }
-                saveLocalData();
-                closeChangeMyPasswordModal();
-                showToast('Đã đổi mật khẩu thành công!', 'success');
+            // Đồng bộ dữ liệu lên đám mây theo thời gian thực
+            if (typeof window.syncAllToCloud === 'function') {
+                window.syncAllToCloud();
             }
         }
 
@@ -1735,13 +1493,124 @@
 
         window.onload = function () {
             loadLocalData();
-            const savedUser = localStorage.getItem(STORAGE_KEY_REMEMBER);
-            if (savedUser) {
-                try { state.currentUser = JSON.parse(savedUser); } catch (e) {}
-            }
             document.getElementById('checkin-date').value = getTodayISO();
             populateSelectOptions();
             updateUserHeaderUI();
+            if (typeof window.initCloudSync === 'function') {
+                window.initCloudSync();
+            }
+        };
+    </script>
+
+    <!-- ĐỒNG BỘ DỮ LIỆU TRỰC TUYẾN (ĐÁM MÂY THỜI GIAN THỰC) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ktx-cht-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let cloudReady = false;
+        let isApplyingRemote = false;
+
+        function setOnlineStatus(connected, text) {
+            const dot = document.getElementById('online-dot');
+            const label = document.getElementById('online-text');
+            if (dot) {
+                dot.className = connected
+                    ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'
+                    : 'w-2 h-2 rounded-full bg-amber-300 animate-pulse';
+            }
+            if (label) label.textContent = text;
+        }
+
+        function refreshActiveViews() {
+            populateSelectOptions();
+            updateApprovalsBadge();
+            if (!state.currentUser) {
+                const phoneInput = document.getElementById('parent-phone-input');
+                if (phoneInput && phoneInput.value.trim()) {
+                    handleParentLookup();
+                }
+                return;
+            }
+            if (state.activeTab === 'checkin') renderCheckinList();
+            if (state.activeTab === 'approvals') renderApprovalsTab();
+            if (state.activeTab === 'summary') renderSummaryTable();
+            if (state.activeTab === 'students') renderStudentsTable();
+            if (state.activeTab === 'users') renderUsersTable();
+        }
+
+        window.syncAllToCloud = async function () {
+            if (!cloudReady || !db || !auth?.currentUser || isApplyingRemote) return;
+            try {
+                const baseCol = collection(db, 'artifacts', appId, 'public', 'data', 'ktx_state');
+                await Promise.all([
+                    setDoc(doc(baseCol, 'students'), { items: state.students, updatedAt: Date.now() }),
+                    setDoc(doc(baseCol, 'faultLogs'), { items: state.faultLogs, updatedAt: Date.now() }),
+                    setDoc(doc(baseCol, 'users'), { items: state.users, updatedAt: Date.now() }),
+                    setDoc(doc(baseCol, 'absenceReports'), { items: state.absenceReports, updatedAt: Date.now() })
+                ]);
+            } catch (err) {
+                console.error('Lỗi đồng bộ dữ liệu:', err);
+                showToast('Không thể đồng bộ dữ liệu lên máy chủ!', 'error');
+            }
+        };
+
+        window.initCloudSync = async function () {
+            if (!firebaseConfig) {
+                setOnlineStatus(false, 'Chế độ cục bộ');
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                if (!auth.currentUser) return;
+                cloudReady = true;
+                setOnlineStatus(true, 'Đã đồng bộ trực tuyến');
+
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'ktx_state');
+                onSnapshot(colRef, (snapshot) => {
+                    isApplyingRemote = true;
+                    try {
+                        let hasAnyDoc = false;
+                        snapshot.forEach((d) => {
+                            hasAnyDoc = true;
+                            const data = d.data();
+                            if (!data || !Array.isArray(data.items)) return;
+                            if (d.id === 'students') state.students = data.items;
+                            if (d.id === 'faultLogs') state.faultLogs = data.items;
+                            if (d.id === 'users' && data.items.length > 0) state.users = data.items;
+                            if (d.id === 'absenceReports') state.absenceReports = data.items;
+                        });
+                        if (!hasAnyDoc) {
+                            isApplyingRemote = false;
+                            window.syncAllToCloud();
+                            return;
+                        }
+                        refreshActiveViews();
+                    } finally {
+                        isApplyingRemote = false;
+                    }
+                }, (error) => {
+                    console.error('Lỗi lắng nghe đồng bộ:', error);
+                    setOnlineStatus(false, 'Mất kết nối đồng bộ');
+                });
+            } catch (err) {
+                console.error('Lỗi khởi tạo đồng bộ:', err);
+                setOnlineStatus(false, 'Chưa kết nối đồng bộ');
+            }
         };
     </script>
 </body>
